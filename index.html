@@ -16367,6 +16367,347 @@ html.cr-in:is(.kb,.kbp) .tabs{transform:translate3d(0,150%,0)!important;opacity:
 
 /* 설정 바로가기 칩 글자 */
 .stj30 button>span{display:block;position:relative;color:inherit;-webkit-text-fill-color:currentColor}
+
+/* ═════════ v31.0 DKO LIQUID GLASS ═════════
+   유리 = 뒤를 흐리고(blur) 색을 살리고(saturate) · 가장자리 빛(왼쪽 위가 밝고 오른쪽 아래에 메아리) · 위쪽 은은한 반사 */
+:root{--lg-sp:cubic-bezier(.3,1.35,.5,1);--lg-out:cubic-bezier(.2,.9,.25,1);--lg-acc:#FF8A3D;--lg-acc2:#FF5A1A}
+.lg{position:relative;isolation:isolate;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 48%,rgba(255,255,255,.07)),var(--lg-bg,rgba(24,24,34,.38));
+  -webkit-backdrop-filter:blur(18px) saturate(1.9) brightness(1.06);backdrop-filter:blur(18px) saturate(1.9) brightness(1.06);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 12px 30px -16px rgba(0,0,0,.7),0 1px 2px rgba(0,0,0,.18)}
+.lg::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,rgba(255,255,255,.78),rgba(255,255,255,.14) 26%,rgba(255,255,255,.02) 52%,rgba(255,255,255,.08) 76%,rgba(255,255,255,.44));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.7}
+.lg::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(130% 70% at 16% -12%,rgba(255,255,255,.17),transparent 56%)}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.lg{--lg-bg:rgba(34,34,46,.94)}}
+@media (prefers-reduced-transparency:reduce){.lg{--lg-bg:rgba(34,34,46,.96)}}
+
+/* 공용 버튼 */
+.lg-ib{flex:none;display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:14px;color:#fff;transition:transform .35s var(--lg-sp)}
+.lg-ib:active{transform:scale(.9)}
+.lg-ib:disabled{opacity:.35}
+.lg-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:46px;padding:0 18px;border:0;border-radius:15px;color:#F5F5F8;font:inherit;font-size:15px;font-weight:800;white-space:nowrap;transition:transform .35s var(--lg-sp),opacity .2s}
+.lg-btn:active{transform:scale(.95)}
+.lg-btn:disabled{opacity:.42;pointer-events:none}
+.lg-btn.pri{--lg-bg:linear-gradient(135deg,rgba(255,146,72,.95),rgba(255,88,26,.9));color:#fff;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3),0 10px 24px -12px rgba(255,90,26,.9)}
+.lg-btn.live{--lg-bg:linear-gradient(135deg,rgba(255,70,100,.92),rgba(255,98,40,.88));color:#fff}
+.lg-btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:12px}
+.lg-btn.sm.on{--lg-bg:rgba(255,138,61,.35)}
+.lg-btn.wide{display:flex;width:100%;margin-top:12px}
+
+/* ── 렌즈 탭 ── */
+.lg-tabs{display:block;padding:4px;border-radius:18px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.lg-tabs.scr{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+.lg-tabs.scr::-webkit-scrollbar{display:none}
+.lg-tbs{position:relative;display:flex;gap:2px;min-width:min-content}
+.lg-tabs:not(.scr) .lg-tb{flex:1}
+.lg-tb{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 15px;border:0;border-radius:14px;background:none;color:rgba(235,235,245,.6);font:inherit;font-size:14px;font-weight:800;white-space:nowrap;transition:color .25s}
+.lg-tb em{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:6px;font-style:normal;font-size:11px;font-weight:900;background:rgba(255,255,255,.1);color:rgba(235,235,245,.8)}
+.lg-tb.on{color:rgba(235,235,245,.25)}
+.lg-lens{position:absolute;left:0;z-index:2;border-radius:14px;overflow:hidden;pointer-events:none;transform-origin:center;
+  transition:transform .55s var(--lg-sp),width .45s var(--lg-sp),opacity .2s;
+  background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.09) 60%,rgba(255,255,255,.14));
+  -webkit-backdrop-filter:blur(2px) saturate(1.6) brightness(1.1);backdrop-filter:blur(2px) saturate(1.6) brightness(1.1);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.42),inset 1.2px 1.6px 0 -.6px rgba(255,255,255,.95),inset -1px -1.4px 0 -.6px rgba(255,255,255,.42),0 8px 18px -8px rgba(0,0,0,.55)}
+.lg-lens.drag{transition:width .2s ease,opacity .2s}
+.lg-lensm{position:absolute;left:0;top:0;height:100%;transition:transform .55s var(--lg-sp)}
+.lg-lens.drag .lg-lensm{transition:none}
+.lg-tbm{position:absolute;top:0;display:flex;align-items:center;justify-content:center;gap:6px;color:#fff;font-size:14px;font-weight:900;white-space:nowrap;transform:scale(1.1);text-shadow:0 1px 6px rgba(0,0,0,.25)}
+.lg-tabs.ic .lg-tb{height:48px;padding:0}
+.lg-tabs.ic .lg-tbm{transform:scale(1.16)}
+
+/* ── 떠 있는 판 (고르기 · 메뉴 · 팝오버) ── */
+.lg-fl{position:fixed!important;z-index:99990;max-width:min(330px,calc(100vw - 20px));padding:6px;border-radius:20px;--lg-bg:rgba(34,33,46,.62);color:#F5F5F8;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18),0 24px 60px -18px rgba(0,0,0,.85),0 2px 6px rgba(0,0,0,.25)}
+.lg-fl.over{will-change:clip-path}
+.lg-lh{padding:8px 12px 6px;font-size:12px;font-weight:800;color:rgba(235,235,245,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-lsc{max-height:min(360px,56vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.lg-it{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:13px;background:none;color:#F5F5F8;font:inherit;font-size:15px;text-align:left;outline:none;transition:background .15s}
+.lg-it:hover,.lg-it:focus-visible,.lg-it:active{background:rgba(255,255,255,.12)}
+.lg-it:disabled{opacity:.4}
+.lg-it>svg{flex:none;opacity:.9}
+.lg-it.on{color:#FFC59A}
+.lg-it.dn{color:#FF6F7B}
+.lg-il{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.lg-il b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-il small{font-size:12px;color:rgba(235,235,245,.52)}
+.lg-ii{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:#fff;background:color-mix(in srgb,var(--ic,#8a8aa0) 55%,rgba(255,255,255,.08));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25)}
+.lg-dot{flex:none;width:10px;height:10px;border-radius:3px;background:var(--ic)}
+.lg-sep{display:block;height:.5px;margin:5px 10px;background:rgba(255,255,255,.14)}
+.lg-pop{width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:20px}
+.lg-popc b{display:block;margin-bottom:6px;font-size:15px}
+.lg-popc p{margin:0 0 6px;font-size:13.5px;line-height:1.55;color:rgba(235,235,245,.72)}
+.lg-popc p:last-child{margin:0}
+
+/* ── 고르기 버튼 ── */
+.lg-sel{display:flex;align-items:center;gap:9px;width:100%;height:48px;padding:0 12px 0 14px;border:0;border-radius:15px;color:#F5F5F8;font:inherit;text-align:left;transition:transform .35s var(--lg-sp)}
+.lg-sel:active{transform:scale(.97)}
+.lg-sel>svg{flex:none;color:rgba(235,235,245,.7)}
+.lg-selv{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.lg-selv small{font-size:11px;font-weight:700;color:rgba(235,235,245,.5)}
+.lg-selv b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-chev{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.1);font-style:normal;transition:transform .35s var(--lg-sp)}
+.lg-sel.open .lg-chev{transform:rotate(180deg)}
+.lg-sel.sm{width:auto;height:36px;gap:6px;padding:0 8px 0 11px;border-radius:12px}
+.lg-sel.sm .lg-selv small{display:none}
+.lg-sel.sm .lg-selv b{font-size:13.5px}
+.lg-sel.sm .lg-chev{width:18px;height:18px;border-radius:6px}
+.lg-mb{display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:14px;color:#fff}
+.lg-pb{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border:0;border-radius:10px;color:rgba(235,235,245,.75);background:rgba(255,255,255,.08);font:inherit;font-size:12.5px;font-weight:700}
+
+/* ── 스위치 (DKO 둥근 사각형) ── */
+.lg-sw{position:relative;flex:none;width:52px;height:32px;padding:0;border:0;background:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+.lg-swt{position:absolute;inset:0;border-radius:11px;background:rgba(120,120,135,.34);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1),inset 0 1px 3px rgba(0,0,0,.25);transition:background .35s}
+.lg-sw.on .lg-swt{background:linear-gradient(120deg,#FF9A4D,#FF5A1A);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25)}
+.lg-swk{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:9px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.3),0 1px 1px rgba(0,0,0,.12);
+  transform:translateX(calc(var(--x,0px) + var(--dx,0px)));transition:transform .5s var(--lg-sp),width .35s var(--lg-sp),background .25s,box-shadow .25s}
+.lg-swk>i{position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .25s;background:radial-gradient(100% 70% at 30% 10%,rgba(255,255,255,.7),transparent 60%)}
+.lg-sw.on .lg-swk{--x:20px}
+.lg-sw.press .lg-swk{width:34px;background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(1.5px) saturate(1.8);backdrop-filter:blur(1.5px) saturate(1.8);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.65),inset 1px 1.5px 0 -.4px #fff,inset -1px -1.5px 0 -.4px rgba(255,255,255,.55),0 6px 16px rgba(0,0,0,.35);transform:translateX(calc(var(--x,0px) + var(--dx,0px))) scale(1.14)}
+.lg-sw.press .lg-swk>i{opacity:1}
+.lg-sw.press.on .lg-swk{--x:12px}
+.lg-sw.drag .lg-swk{transition:width .3s var(--lg-sp),background .25s}
+.lg-sw:disabled{opacity:.4}
+.lg-swr{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lg-swr>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lg-swr b{font-size:15px;font-weight:800;color:#F5F5F8}
+.lg-swr small{font-size:12.5px;line-height:1.4;color:rgba(235,235,245,.55)}
+.lg-swr.dis{opacity:.5;pointer-events:none}
+.lg-grp{border-radius:18px;padding:2px 0}
+.lg-grp>.lg-sep{margin:0 14px}
+
+/* ── 슬라이더 ── */
+.lg-rg{display:flex;flex-direction:column;gap:10px}
+.lg-rgh{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:rgba(235,235,245,.55)}
+.lg-rgh b{color:#FFC59A;font-size:14px}
+.lg-rgt{position:relative;height:30px;margin:0 17px;touch-action:none;cursor:pointer;outline:none}
+.lg-rgt::before{content:"";position:absolute;left:0;right:0;top:11px;height:8px;border-radius:4px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.lg-rgf{position:absolute;left:0;top:11px;height:8px;width:var(--p);border-radius:4px;background:linear-gradient(90deg,#FF9A4D,#FF5A1A)}
+.lg-rgk{position:absolute;top:3px;left:var(--p);width:34px;height:24px;margin-left:-17px;border-radius:9px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35);transition:transform .35s var(--lg-sp),background .2s}
+.lg-rgt.act .lg-rgk,.lg-rgt:focus-visible .lg-rgk{transform:scale(1.2,1.12);background:rgba(255,255,255,.25);-webkit-backdrop-filter:blur(1.5px) saturate(1.8);backdrop-filter:blur(1.5px) saturate(1.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.7),inset 1px 1.5px 0 -.4px #fff,0 6px 14px rgba(0,0,0,.35)}
+
+/* ── 검색 ── */
+.lg-sch{display:flex;align-items:center}
+.lg-schf{flex:1;display:flex;align-items:center;gap:9px;height:48px;padding:0 12px 0 14px;border-radius:16px;color:rgba(235,235,245,.55);cursor:text;transition:box-shadow .3s}
+.lg-sch.act .lg-schf{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),0 0 0 3px rgba(255,138,61,.18),0 12px 30px -16px rgba(0,0,0,.7)}
+.lg-schf input{flex:1;min-width:0;height:100%;border:0;background:none;color:#fff;font:inherit;font-size:16px;outline:none}
+.lg-schf input::placeholder{color:rgba(235,235,245,.4)}
+.lg-schx{flex:none;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:7px;color:#111;background:rgba(235,235,245,.55)}
+.lg-schc{flex:none;width:0;margin-left:0;padding:0;overflow:hidden;opacity:0;border:0;background:none;color:#FFB37A;font:inherit;font-size:15px;font-weight:800;white-space:nowrap;transition:width .4s var(--lg-sp),margin .4s var(--lg-sp),opacity .25s}
+.lg-sch.act .lg-schc{width:46px;margin-left:10px;opacity:1}
+
+/* ── 유리 뒤 빛 ── */
+.lg-amb{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#06060B;contain:strict}
+.lg-amb>i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.42;will-change:transform;animation:lgdrift 26s ease-in-out infinite alternate}
+.lg-amb>i:nth-child(1){left:-30vmax;top:-34vmax;background:radial-gradient(closest-side,var(--a1),transparent)}
+.lg-amb>i:nth-child(2){right:-36vmax;top:4vmax;background:radial-gradient(closest-side,var(--a2),transparent);animation-duration:31s;animation-delay:-8s}
+.lg-amb>i:nth-child(3){left:-20vmax;bottom:-40vmax;background:radial-gradient(closest-side,var(--a3),transparent);animation-duration:35s;animation-delay:-15s;opacity:.34}
+.lg-amb>i:nth-child(4){right:-30vmax;bottom:-30vmax;background:radial-gradient(closest-side,var(--a4),transparent);animation-duration:29s;animation-delay:-4s;opacity:.3}
+.lg-amb>b{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 40%,rgba(0,0,0,.55)),linear-gradient(180deg,rgba(6,6,11,.15),rgba(6,6,11,.55))}
+@keyframes lgdrift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(8vmax,6vmax,0) scale(1.12)}100%{transform:translate3d(-6vmax,10vmax,0) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.lg-amb>i{animation:none}.lg-lens,.lg-lensm,.lg-swk{transition-duration:.01s!important}}
+
+/* ── 꾹 눌러 메뉴 ── */
+.lg-ctx{position:fixed;inset:0;z-index:99980;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation:lgfade .25s ease both;transition:opacity .22s}
+.lg-ctx.out{opacity:0}
+.lg-ctxl{position:fixed;pointer-events:none;border-radius:18px;overflow:hidden;background:rgba(36,35,50,.78);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),0 24px 60px -12px rgba(0,0,0,.8);animation:lglift .5s var(--lg-sp) both}
+.lg-ctxl>*{margin:0!important;animation:none!important;width:100%;height:100%}
+.lg-ctxm{position:fixed;width:240px;padding:6px;border-radius:20px;--lg-bg:rgba(36,35,50,.66);transform-origin:20% 0;animation:lgmin .46s var(--lg-sp) both}
+.lg-ctxm.up{transform-origin:20% 100%}
+@keyframes lgfade{from{opacity:0}}
+@keyframes lglift{0%{transform:scale(1)}45%{transform:scale(1.05)}100%{transform:scale(1.03)}}
+@keyframes lgmin{from{opacity:0;transform:scale(.35,.15);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+
+/* ── 입력칸 ── */
+.lg-fld{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.lg-fld>span{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;color:rgba(235,235,245,.55)}
+.lg-fld>span em{font-style:normal;font-weight:600}
+.lg-in{width:100%;padding:12px 14px;border:0;border-radius:14px;color:#fff;font:inherit;font-size:16px;line-height:1.45;resize:none;outline:none;box-sizing:border-box}
+.lg-in:focus{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25),0 0 0 3px rgba(255,138,61,.2)}
+.lg-fld2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lg-fld2>.lg-fld{margin-bottom:14px}
+
+/* ═════════ 스토어에 입히기 ═════════ */
+.sx{--x-bg:#06060B}
+.sx-amb{z-index:0}
+.sx-tab{background:transparent}
+.sx-stk{background:radial-gradient(130% 50% at 50% 0%,rgba(140,110,255,.14),transparent 60%),radial-gradient(90% 40% at 100% 100%,rgba(255,138,61,.08),transparent 60%),#07070D}
+.sx-bar.lgb{gap:8px;height:auto;padding:0;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-radius:0}
+.sx-bar.lgb::before,.sx-bar.lgb::after{display:none}
+.sx-bar.lgb .sx-bx{width:58px;height:58px;border-radius:20px}
+.sx-lgt{flex:1;height:58px;border-radius:21px;padding:5px}
+.sx-lgt .lg-tb{height:48px}
+.sx-lgt .lg-lens{border-radius:16px}
+.sx-lgt .lg-tbm{color:#FFD2B0}
+.sx-lgc{margin:0 0 14px;border-radius:16px}
+.sx-lgc .lg-tb{height:36px;font-size:13.5px}
+.sx-ib{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.sx-ib:not(.lg){background:rgba(30,28,48,.42);-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),inset 1px 1px 0 -.4px rgba(255,255,255,.55)}
+.sx-amb.lg-mb,.sx-ib.lg-mb{width:42px;height:42px}
+.sx-ph:not(.hero).sc,.sx-ph.sc2{background:linear-gradient(180deg,rgba(14,13,22,.66),rgba(14,13,22,.5));-webkit-backdrop-filter:blur(24px) saturate(1.9);backdrop-filter:blur(24px) saturate(1.9);box-shadow:inset 0 -.5px 0 rgba(255,255,255,.14)}
+.sx .sx-col,.sx .sx-sty .sx-stb,.sx .sx-nt,.sx .sx-rv,.sx .sx-info,.sx .sx-dev,.sx .sx-shc{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.035));-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),inset 1px 1px 0 -.4px rgba(255,255,255,.4)}
+.sx-srch .lg-sch{margin:0 0 16px}
+.sx-flt{display:flex;align-items:center;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.sx-fsw{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:12.5px;font-weight:800;color:rgba(235,235,245,.6)}
+.sx-fsw .lg-sw{transform:scale(.88)}
+.sx-rqh{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+.sx-rqh h2{margin:0;font-size:20px;font-weight:900}
+.sx-rqh button{border:0;background:none;color:#FFB37A;font:inherit;font-size:14px;font-weight:700}
+.sx-rqs{display:flex;flex-wrap:wrap;gap:8px}
+.sx-rqs button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:0;border-radius:12px;color:#F0F0F6;font:inherit;font-size:13.5px;font-weight:700}
+.sx-rqs button svg{opacity:.6}
+.sx-all .sx-allh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.sx-allh h2{margin:0;font-size:22px;font-weight:900}
+.sx-allh h2 small{font-size:14px;color:rgba(235,235,245,.45);margin-left:4px}
+.sx-allf{margin:0 0 10px}
+.rd-mk{display:inline-flex;align-items:center;gap:3px;color:#FFB37A;font-weight:800}
+.sx .sxs,.sd .sxs,.sxs.sxs-lg{background:linear-gradient(180deg,rgba(44,42,60,.74),rgba(22,21,30,.84));-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:inset 0 .5px 0 rgba(255,255,255,.32),inset 0 0 0 .5px rgba(255,255,255,.08),0 -20px 60px -20px rgba(0,0,0,.8)}
+
+/* ═════════ 스튜디오에 입히기 ═════════ */
+.sp97.sd{background:#06060B}
+.sd-amb{z-index:0}
+.sd .s30-v{z-index:1;background:transparent}
+.sd .sd-stack{position:absolute;inset:0;z-index:1}
+.sd-stk{background:radial-gradient(130% 50% at 50% 0%,rgba(139,123,255,.16),transparent 60%),#07070D}
+.sd-tabw{padding:2px var(--gut,16px) 10px}
+.sd-lgt{border-radius:17px}
+.sd-lgt .lg-tb{height:36px;padding:0 6px;font-size:13.5px}
+.sd .sd-hd .s30-ib{background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(14px) saturate(1.8);backdrop-filter:blur(14px) saturate(1.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18),inset 1px 1px 0 -.4px rgba(255,255,255,.5)}
+.sd .sd-hi,.sd .sd-st,.sd .sd-todo>button,.sd .sd-wk,.sd .sd-fb,.sd .sd-sc,.sd .sd-new,.sd .sd-earn,.sd .sd-bars>button,.sd .sd-act>button,.sd .sd-vh,.sd .sd-mh{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.035))!important;-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),inset 1px 1px 0 -.4px rgba(255,255,255,.42),0 12px 28px -18px rgba(0,0,0,.7)!important}
+.sd .sd-pri{background:linear-gradient(135deg,rgba(255,146,72,.95),rgba(255,88,26,.9));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3),inset 1px 1.5px 0 -.4px rgba(255,255,255,.6),0 10px 24px -12px rgba(255,90,26,.9)}
+.sd .sd-sub{background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(16px) saturate(1.7);backdrop-filter:blur(16px) saturate(1.7);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18),inset 1px 1px 0 -.4px rgba(255,255,255,.45)}
+.sd-lgf{margin:0 0 12px}
+.sd-wsort{display:flex;justify-content:space-between;gap:8px;margin:0 0 12px}
+.st99-ed .st99-f>.lg-sel{margin-top:2px}
+.st99-sw{margin:6px 0 4px}
+.st99-ed .st99-f input:not([type=file]):not([type=number]),.st99-ed .st99-f textarea{background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),inset 1px 1px 0 -.4px rgba(255,255,255,.35)}
+
+/* ═════════ 로드맵 ═════════ */
+.rd-pg{padding-bottom:40px}
+.rd-ss{margin:0 0 12px}
+.rd-hero{padding:16px;border-radius:24px;margin:0 0 14px;--lg-bg:linear-gradient(135deg,color-mix(in srgb,var(--c1) 26%,rgba(24,24,34,.4)),color-mix(in srgb,var(--c2) 18%,rgba(24,24,34,.4)))}
+.rd-hh{display:flex;align-items:center;gap:12px}
+.rd-hh>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rd-hh small{font-size:12px;font-weight:800;color:rgba(235,235,245,.6)}
+.rd-hh b{font-size:18px;font-weight:900}
+.rd-bar{height:8px;margin:14px 0 12px;border-radius:4px;background:rgba(0,0,0,.25);overflow:hidden}
+.rd-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#FF9A4D,#FFD36B);box-shadow:0 0 12px rgba(255,154,77,.6);transition:width .8s var(--lg-out)}
+.rd-cnt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rd-cnt span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:12px;background:rgba(0,0,0,.18);font-size:11.5px;font-weight:700;color:rgba(235,235,245,.6)}
+.rd-cnt b{font-size:18px;font-weight:900;color:var(--rc)}
+.rd-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rd-act .lg-btn{width:100%}
+.rd-tabs{margin:0 0 12px}
+.rd-tabs .lg-tb{height:34px;font-size:13px;padding:0 13px}
+.rd-list{display:flex;flex-direction:column;gap:10px}
+.rd-card{padding:14px 14px 12px;border-radius:20px;animation:rdin .5s var(--lg-out) both;animation-delay:var(--d,0ms)}
+.rd-card::before{background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,var(--rc) 26%,transparent),transparent 60%)}
+.rd-card.dn{opacity:.78}
+.rd-card.hid{opacity:.6}
+@keyframes rdin{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.rd-top{display:flex;align-items:center;gap:6px;min-height:28px}
+.rd-bd{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:8px;font-size:12px;font-weight:900;color:var(--rc);background:color-mix(in srgb,var(--rc) 16%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--rc) 40%,transparent)}
+.rd-due,.rd-hd{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:rgba(235,235,245,.55)}
+.rd-due.late{color:#FF8A8A}
+.rd-mb{margin-left:auto;width:32px!important;height:32px!important;border-radius:11px!important}
+.rd-t{display:block;margin:8px 0 2px;font-size:17px;font-weight:900;line-height:1.3}
+.rd-d{margin:4px 0 0;font-size:13.5px;line-height:1.55;color:rgba(235,235,245,.68);white-space:pre-wrap}
+.rd-pr{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.rd-pr i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.rd-pr i b{display:block;height:100%;border-radius:3px;background:var(--rc);transition:width .8s var(--lg-out)}
+.rd-pr small{min-width:32px;text-align:right;font-size:12px;font-weight:800;color:rgba(235,235,245,.6)}
+.rd-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.rd-w{display:inline-flex;align-items:center;gap:6px;min-width:0;height:30px;padding:0 10px 0 5px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#F0F0F6;font:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-fan{flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:rgba(235,235,245,.8);font:inherit;font-size:12.5px;font-weight:800;transition:transform .35s var(--lg-sp),background .2s,color .2s}
+.rd-fan:active{transform:scale(.9)}
+.rd-fan.on{color:#FF7AA8;background:rgba(255,92,138,.16)}
+.rd-fan em{font-style:normal;font-weight:900}
+.rd-card.mini .rd-t{font-size:15px}
+.rd-help{margin-left:auto}
+.rd-ed .sxs-th{padding-top:2px}
+.rd-edi{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;color:#fff;background:linear-gradient(135deg,#FF9A4D,#FF5A1A)}
+.rd-ed .sxs-th b{flex:1}
+.rd-edb{max-height:min(64vh,560px);overflow-y:auto;padding:4px 0 8px;overscroll-behavior:contain}
+.rd-edb .lg-grp{margin-top:4px}
+.rd-eda{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding-top:8px}
+.rd-eda .lg-btn{width:100%}
+/* 스토어: 곧 나와요 */
+.rd-rail .sx-sh{margin-bottom:10px}
+.rd-rl{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 14px;scroll-padding-inline:16px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.rd-rl::-webkit-scrollbar{display:none}
+.rd-rc{flex:none;width:236px;display:flex;flex-direction:column;border-radius:22px;padding:12px;scroll-snap-align:start;animation:rdin .5s var(--lg-out) both;animation-delay:var(--d)}
+.rd-rc::before{background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,var(--c1) 30%,transparent),transparent 60%)}
+.rd-rcb{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.rd-rch{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:rgba(235,235,245,.6)}
+.rd-rcb>b{font-size:16px;font-weight:900;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.rd-rcd{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:rgba(235,235,245,.55)}
+.rd-rcb .rd-pr{width:100%;margin:2px 0 0}
+.rd-rc>.rd-fan{align-self:flex-start;margin-top:10px}
+.rd-lv{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 12px;border:0;border-radius:18px;color:#fff;font:inherit;text-align:left;--lg-bg:linear-gradient(135deg,rgba(255,59,92,.32),rgba(255,98,40,.22))}
+.rd-lv>span:not(.lgp-live){flex:1;min-width:0;display:flex;flex-direction:column}
+.rd-lv b{font-size:15px;font-weight:900}
+.rd-lv small{font-size:12px;color:rgba(255,235,235,.7)}
+.rd-devh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.rd-devh .lg-btn{margin-top:4px}
+
+/* ═════════ 발표 ═════════ */
+html.lgp-on .sx-bar{visibility:hidden}
+.lgp{position:fixed;inset:0;z-index:99970;display:flex;flex-direction:column;color:#fff;background:#05050A;animation:lgpin .5s var(--lg-out) both;touch-action:pan-y}
+.lgp.out{animation:lgpout .26s ease forwards}
+@keyframes lgpin{from{opacity:0;transform:scale(1.04)}}
+@keyframes lgpout{to{opacity:0;transform:scale(.97)}}
+.lgp .lg-amb>i{opacity:.55}
+.lgp-hd{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px}
+.lgp-tt{flex:1;min-width:0;display:flex;flex-direction:column}
+.lgp-tt b{font-size:16px;font-weight:900}
+.lgp-tt small{font-size:12px;color:rgba(235,235,245,.6)}
+.lgp-live{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:8px;background:#FF3B5C;color:#fff;font-size:12px;font-weight:900;letter-spacing:.06em;box-shadow:0 0 16px rgba(255,59,92,.6)}
+.lgp-live i{width:7px;height:7px;border-radius:2px;background:#fff;animation:lgpb 1.2s ease-in-out infinite}
+@keyframes lgpb{50%{opacity:.25}}
+.lgp-st{position:relative;z-index:2;flex:1;min-height:0;display:grid;place-items:center;padding:10px 18px}
+.lgp-card{width:100%;max-width:560px;padding:28px 22px;border-radius:30px;--lg-bg:rgba(24,24,36,.34);animation:lgpsl .55s var(--lg-sp) both}
+@keyframes lgpsl{from{opacity:0;transform:translateX(28px) scale(.96);filter:blur(6px)}}
+.lgp-cv{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.lgp-cv em{font-style:normal;font-size:13px;font-weight:800;color:rgba(235,235,245,.65);margin-top:6px}
+.lgp-cv h1{margin:0;font-size:34px;font-weight:900;letter-spacing:-.02em}
+.lgp-cv p{margin:0;font-size:14px;color:rgba(235,235,245,.7)}
+.lgp-cv small{font-size:12.5px;color:rgba(235,235,245,.6)}
+.lgp-big{width:100%;height:10px;margin:14px 0 4px;border-radius:5px;background:rgba(0,0,0,.3);overflow:hidden}
+.lgp-big i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--rc,#FF9A4D),#FFD36B);box-shadow:0 0 14px rgba(255,170,90,.6);animation:lgpbar 1s var(--lg-out) both}
+@keyframes lgpbar{from{width:0}}
+.lgp-it{display:flex;flex-direction:column}
+.lgp-ih{display:flex;align-items:center;gap:8px}
+.lgp-no{margin-left:auto;font-size:12px;font-weight:800;color:rgba(235,235,245,.5)}
+.lgp-it h2{margin:16px 0 8px;font-size:28px;font-weight:900;line-height:1.25;letter-spacing:-.01em}
+.lgp-it p{margin:0 0 6px;font-size:15px;line-height:1.65;color:rgba(235,235,245,.78);white-space:pre-wrap}
+.lgp-it>small{font-size:12.5px;color:rgba(235,235,245,.6)}
+.lgp-w{display:flex;align-items:center;gap:10px;margin-top:16px;padding:10px;border-radius:16px;background:rgba(0,0,0,.2)}
+.lgp-w span{display:flex;flex-direction:column}
+.lgp-w small{font-size:12px;color:rgba(235,235,245,.6)}
+.lgp-ok{display:grid;place-items:center;width:72px;height:72px;border-radius:24px;background:linear-gradient(135deg,#FF9A4D,#FF5A1A);box-shadow:0 14px 34px -10px rgba(255,90,26,.8)}
+.lgp-cv.end .lg-btn{margin-top:10px}
+.lgp-fx{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.lgp-fx span{position:absolute;bottom:120px;font-size:30px;animation:lgpfly 1.9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes lgpfly{0%{opacity:0;transform:translateY(0) scale(.5)}15%{opacity:1;transform:translateY(-20px) scale(1.15)}100%{opacity:0;transform:translateY(-55vh) scale(.9) rotate(-12deg)}}
+.lgp-ft{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 16px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.lgp-dots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:90%}
+.lgp-dots i{width:7px;height:7px;border-radius:2.5px;background:rgba(255,255,255,.22);transition:width .4s var(--lg-sp),background .3s}
+.lgp-dots i.past{background:rgba(255,255,255,.5)}
+.lgp-dots i.on{width:22px;background:#FF9A4D}
+.lgp-ctl{display:flex;align-items:center;gap:6px;width:100%;max-width:520px;padding:6px;border-radius:20px}
+.lgp-ctl .lg-swr{flex:1;padding:6px 8px}
+.lgp-ctl .lg-swr b{font-size:13px}
+.lgp-ctl .lg-btn{flex:1}
+.lgp-rx{display:flex;align-items:center;gap:6px}
+.lgp-rx>button.lg{width:44px;height:44px;border:0;border-radius:14px;font-size:20px;transition:transform .35s var(--lg-sp)}
+.lgp-rx>button.lg:active{transform:scale(.85)}
+.lgp-nav{display:flex;align-items:center;gap:14px;font-size:13px;font-weight:800;color:rgba(235,235,245,.7)}
+.lgp-nav .lg-ib{width:48px;height:48px;border-radius:16px}
+html.pc .lgp-card{padding:40px 36px}
+/* 유리(backdrop-filter)는 조상이 transform 애니메이션을 붙잡고 있으면 흐림이 꺼져요 → 등장 애니메이션은 끝나면 풀리게 */
+.sx-bar,.sx-bar.lgb,.sd-sl,.sx-catb,.sd-pg,.s30-pg,.sx-feed>*,.sx-app>*,.sd .s30-v,.rd-card,.rd-rc,.lg-ctxm,.lgp-card,.lgp,.sxs,.sd-st,.sd-wk,.sd-fb,.sd-sc{animation-fill-mode:backwards!important}
+html:not(.pc) .sx-bar.lgb{transform:none}
+.rd-dev{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 70px)}
 </style>
 </head>
 <body>
@@ -16625,7 +16966,7 @@ const html = htm.bind(React.createElement);
 const CFG = window.DKO_CONFIG;
 const COLS = ['members','posts','messages','parties','events','replays','orders','rooms','blog','requests','endorse','matches','reports','trash','notifs','config','codes','duels','series','campaigns','skins','logs','islands','channels','cposts','ccomments','cheers','esmatches','memtx','adreq','raids','fin','fincoins','finnews','finprop','findiv','wparty','finloan','studios','works','workcm','workcode'];
 const ADMIN_COLS = ['reports','trash','codes'];
-const APP_VERSION='30.7';
+const APP_VERSION='31.0';
 const STUDIO_LOGO = 'data:image/webp;base64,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';
 
 /* ───────── 운영진 (처음 접속 시 초기 비밀번호 0000 → 재설정) ───────── */
@@ -17820,6 +18161,11 @@ const BLOG = [
     ['h','계속 판올림합니다'],
     ['p','큰 변화가 있을 때마다 버전의 앞자리를 올리고, 바뀐 내용은 이 블로그에 남깁니다. 의견은 광장 게시판에 편하게 적어 주세요.']
   ]},
+  {id:'v310',cat:'UPDATE',ver:'31.0',date:'2026.12.02',title:'LIQUID GLASS 시범 개편 · 스튜디오 로드맵 · 라이브 발표',sum:'DKO STORE와 DKO STUDIO를 유리처럼 다시 입혔어요. 스튜디오는 개발 로드맵을 스토어에 올리고, 슬라이드처럼 넘기며 크루와 라이브로 발표할 수 있어요.',body:[
+    ['h','유리 디자인 (시범: 스토어 · 스튜디오)'],['ul',['뒤에서 천천히 흐르는 빛 위에 유리 판을 얹었어요. 가장자리는 왼쪽 위가 밝게, 오른쪽 아래에 은은하게 빛나요.','아래 탭 바 · 분류 · 스튜디오 메뉴: 유리 렌즈가 미끄러지고, 렌즈 아래 글자는 살짝 커져 보여요. 렌즈를 손가락으로 끌어 옮길 수도 있어요.','고르기(정렬 · 분류 · 상태)는 버튼 자리에서 목록이 늘어나요. 앱 화면 [⋯] 메뉴도 같은 움직임이에요.','스위치는 누르면 엄지가 유리 렌즈처럼 늘어나고, 끌어서 켜고 끌 수 있어요.','앱 줄을 꾹 누르면 그 줄이 떠오르며 열기 · 바로가기 · 독 · 링크 복사 메뉴가 펼쳐져요.']],
+    ['h','스튜디오 로드맵'],['ul',['스튜디오 앱에 [로드맵] 탭이 생겼어요. 계획마다 상태(계획 · 진행 중 · 테스트 · 완료), 목표 시기, 진행률, 연결할 작품을 정해요.','공개한 계획은 스토어 스튜디오 페이지, 앱 페이지 [다음 업데이트 계획], 발견 탭 [곧 나와요]에 실려요.','크루는 [기대돼요]를 눌러 두고, 완료되면 알림을 받아요. 새 계획을 팔로워에게 알릴 수도 있어요.']],
+    ['h','라이브 발표'],['ul',['[발표하기]로 로드맵을 슬라이드처럼 넘겨요.','[라이브로 크루와 같이 보기]를 켜면 발표자가 넘기는 장이 크루 화면에서도 같이 넘어가고, 👏🔥💡💜 반응이 화면에 떠올라요.']],
+    ['h','스토어 · 고친 점'],['ul',['검색: 최근 검색 · 많이 쓰는 태그 · 종류/정렬 거르기 · 무료만 보기.','앱 · 게임 탭 맨 아래 [모든 앱]을 원하는 순서로 정렬해요.','앱을 실행하는 중에 가끔 새로고침되던 문제를 고쳤어요 (화면이 다시 그려질 때 앱이 처음부터 다시 열리던 문제).']]]},
   {id:'v307',cat:'UPDATE',ver:'30.7',date:'2026.11.28',title:'채팅 키보드 새로 짬 · 보내기 기믹 · 댓글도 그 자리에서 지워져요',sum:'채팅 키보드가 올라오고 내려갈 때 위는 그대로, 입력줄만 키보드와 함께 움직여요. 보내기 버튼은 어디서나 같은 종이비행기 기믹으로.',body:[
     ['h','채팅'],['ul',['키보드가 올라와도 화면 위(앱 머리 · 방 이름)는 그대로 두고, 입력줄만 키보드와 같은 속도로 따라 올라가고 내려와요.','입력줄과 키보드 사이에 비던 틈을 없앴어요.','한 번 연 키보드 높이를 기억해서 다음부터는 키보드가 뜨는 순간 함께 움직여요.']],
     ['h','보내기 기믹'],['ul',['채팅 · 커뮤니티 댓글 · 스토어 앱 댓글의 보내기 버튼이 모두 같은 기믹을 써요. 버튼이 눌렸다 튀고, 종이비행기가 꼬리를 끌며 날아가요.']],
@@ -23439,7 +23785,7 @@ function App({store,initial,onLogout,fellBack,prefs,setPref,fresh}){
   /* v27.6 명성: 하루 첫 채팅 · 커뮤니티 글 · 댓글도 조금씩 */
   { const w=(k,key,n,cap,why)=>{ const f=c[k]; if(typeof f!=='function') return; c[k]=(...a)=>{ const r=f(...a); if(r&&r.then) return r.then(ok=>{ if(ok) c.repDaily(key,n,cap,why); return ok; }); return r; }; };
     w('sendMessage','chat',4,1,'오늘 첫 채팅'); w('createCPost','post',6,3,'커뮤니티 글'); w('addCComment','cmt',2,5,'커뮤니티 댓글'); }
-  fxApi(c); fxApi2(c); fxApi3(c);
+  fxApi(c); fxApi2(c); fxApi3(c); lgApi(c,{pushNotif});
   if(window.__dkoDemo) window.__dkoC=c;
   /* v27.3 라이트에서는 대전 탭이 없어요 */
   useEffect(()=>{ if(isLiteEd(me)&&tab==='play') setNav({tab:'plaza',dir:'in-l'}); },[me.edition,tab]);
@@ -29125,7 +29471,7 @@ function StWorkEdit({c,w,from,studios,onDone,onClose}){ const mineS=studios.filt
     <div className="st99-eh"><button type="button" className="tap" onClick=${onClose} aria-label="뒤로"><${Icon} n="chevL" s=${20} w=${2.6}/></button><b>${w?'작품 고치기':from?'리믹스 작품 만들기':'작품 업로드'}</b><button type="button" className="st99-pub tap" disabled=${busy} onClick=${save}><${Icon} n="rocket" s=${15} w=${2.5}/>${busy?'업로드 중…':'업로드'}</button></div>
     <div className="st99-eb">
       <div className="st99-prev"><${StCover} w=${{...f,kind:f.kind}} big=${true}/><span><b>${f.title||'작품 이름'}</b><small>${(studios.find(S=>S.id===f.studio)||{}).name||'스튜디오'}</small></span></div>
-      <label className="st99-f"><span>스튜디오</span><div className="st99-chips">${mineS.map(S=>html`<button key=${S.id} type="button" className=${'tap'+(f.studio===S.id?' on':'')} onClick=${()=>set('studio',S.id)}><${StLogo} S=${S} s=${20}/>${S.name}</button>`)}</div></label>
+      <div className="st99-f"><span>스튜디오</span><${LgSelect} value=${f.studio} label="올릴 스튜디오" icon="code" options=${mineS.map(S=>({v:S.id,l:S.name,sub:(c.works||[]).filter(w=>w.studio===S.id).length+'개 작품'}))} onChange=${v=>set('studio',v)}/></div>
       <label className="st99-f"><span>종류</span><div className="st99-seg">${[['code','코드 올리기','code'],['link','사이트 링크','link']].map(([k,l,ic])=>html`<button key=${k} type="button" className=${'tap'+(f.kind===k?' on':'')} onClick=${()=>set('kind',k)} disabled=${!!w&&w.kind!==k}><${Icon} n=${ic} s=${15} w=${2.4}/>${l}</button>`)}</div></label>
       <label className="st99-f"><span>작품 이름</span><input value=${f.title} maxLength=${40} placeholder="예: 에임 연습장" onInput=${e=>set('title',e.target.value)}/></label>
       ${f.kind==='code'?html`<div className="st99-f"><span>코드 (HTML 한 파일)<em>${stKB(sz)} / 15MB</em></span>
@@ -29138,7 +29484,7 @@ function StWorkEdit({c,w,from,studios,onDone,onClose}){ const mineS=studios.filt
       :html`<label className="st99-f"><span>사이트 주소</span><input value=${f.url} inputMode="url" placeholder="https://…" onInput=${e=>set('url',e.target.value)}/><p className="st99-hint">GitHub Pages · Vercel · Netlify 같은 주소를 걸어 두세요. 앱 안에서 안 열리는 사이트는 새 창으로 열려요.</p></label>`}
       <label className="st99-f"><span>소개<em>${f.desc.length}/2000</em></span><textarea className="st99-ta" value=${f.desc} maxLength=${2000} placeholder="어떤 작품인지, 조작법, 만든 이야기, 쓴 AI 도구 등을 적어 주세요" onInput=${e=>set('desc',e.target.value)}></textarea></label>
       ${w?html`<label className="st99-f"><span>업데이트 내용 (적으면 새 버전)</span><input value=${f.note} maxLength=${200} placeholder="예: 난이도 조절 추가" onInput=${e=>set('note',e.target.value)}/></label>`:null}
-      <label className="st99-f"><span>분류</span><div className="st99-chips">${ST_CAT.slice(1).map(([k,l])=>html`<button key=${k} type="button" className=${'tap'+(f.cat===k?' on':'')} onClick=${()=>set('cat',k)}>${l}</button>`)}</div></label>
+      <div className="st99-f"><span>분류</span><${LgSelect} value=${f.cat} label="분류" options=${ST_CAT.slice(1).map(([k,l])=>({v:k,l,ic:k==='game'?'pad':k==='tool'?'tool':k==='art'?'palette':k==='web'?'globe':'sparkle'}))} onChange=${v=>set('cat',v)}/></div>
       <div className="st99-f"><span>태그</span><div className="st99-tg">${f.tags.map(x=>html`<button key=${x} type="button" className="tap" onClick=${()=>set('tags',f.tags.filter(y=>y!==x))}>#${x}<${Icon} n="x" s=${11} w=${2.6}/></button>`)}<input value=${tag} maxLength=${12} placeholder="태그 추가" onInput=${e=>setTag(e.target.value)} onKeyDown=${e=>{ if(e.key==='Enter'||e.key===','){ e.preventDefault(); addTag(); } }} onBlur=${addTag}/></div></div>
       <div className="st99-f"><span>앱 아이콘</span><div className="st97-icu">${f.cover.img?html`<img src=${f.cover.img} alt="앱 아이콘"/>`:html`<span className="st97-icph" style=${{'--c1':f.cover.c[0],'--c2':f.cover.c[1]}}>${gly(f.cover.e)}</span>`}
         <div><b>이미지로 아이콘 만들기</b><small>바로가기 · 독 · 작품 카드에 이 이미지가 보여요 (정사각형으로 잘라요)</small>
@@ -29147,7 +29493,7 @@ function StWorkEdit({c,w,from,studios,onDone,onClose}){ const mineS=studios.filt
       <div className="st99-f"><span>이모지 표지</span><div className="st99-emo">${ST_EMO.map(x=>html`<button key=${x} type="button" className=${'tap'+(f.cover.e===x?' on':'')} onClick=${()=>set('cover',{...f.cover,e:x})} style=${{'--c1':f.cover.c[0],'--c2':f.cover.c[1]}}>${gly(x)}</button>`)}</div>
         <div className="st99-cols">${ST_COL.map((C,i)=>html`<button key=${i} type="button" className=${'tap'+(f.cover.c[0]===C[0]?' on':'')} style=${{'--c1':C[0],'--c2':C[1]}} onClick=${()=>set('cover',{...f.cover,c:C})} aria-label=${'색 '+(i+1)}></button>`)}</div></div>
       <div className="st99-f"><span>다운로드 방식<em>${+f.price?'유료 · '+f.price+' D-ot':'무료'}</em></span><div className="st99-chips st30-pr">${[0,30,50,100,200,500].map(p=>html`<button key=${p} type="button" className=${'tap'+((+f.price||0)===p?' on':'')} onClick=${()=>set('price',p)}>${p?html`<${Coin} s=${14}/>${p}`:'무료'}</button>`)}<input type="number" inputMode="numeric" min="0" max="5000" value=${[0,30,50,100,200,500].includes(+f.price||0)?'':f.price} placeholder="직접" onInput=${e=>set('price',Math.max(0,Math.min(5000,Math.round(+e.target.value||0))))}/></div><p className="st99-hint">유료로 올리면 크루가 D-ot으로 사서 열어요. 판매액의 70%는 DKO STUDIO에서 [수익 받기]로 받을 수 있어요. (D-ot은 DKO 안의 가상 재화예요)</p></div>
-      ${f.kind==='code'?html`<label className="st99-tgl"><span><b>리믹스 허용</b><small>다른 크루가 내 코드를 복사해 고쳐 볼 수 있어요</small></span><button type="button" className=${'tap'+(f.remix?' on':'')} onClick=${()=>set('remix',!f.remix)} aria-pressed=${f.remix}><i></i></button></label>`:null}
+      ${f.kind==='code'?html`<div className="lg lg-grp st99-sw"><${LgSwitch} on=${!!f.remix} set=${v=>set('remix',v)} label="리믹스 허용" sub="다른 크루가 내 코드를 복사해 고쳐 볼 수 있어요"/></div>`:null}
     </div></div>`; }
 
 /* ── 스튜디오 만들기 · 고치기 ── */
@@ -29895,6 +30241,7 @@ function StCmts({c,w}){ return html`<${StTalk} c=${c} w=${w}/>`; }
 
 /* ── 실행 화면 ── */
 function StPlayer({c,w,onClose}){ const [code,setCode]=useState(w.kind==='code'?(w._code||null):''); const [k,setK]=useState(0); const fr=useRef(null); useStLs(fr,w.id);
+  const doc=useMemo(()=>code==null||w.kind!=='code'?null:stWrap(code,w.id),[code,k]);
   const [fs,setFs]=useState(false); const [talk,setTalk]=useState(false); const [tOut,setTOut]=useState(false); const [ld,setLd]=useState(true); const [out,setOut]=useState(false); const [pin,setPin]=useState(true); const box=useRef(null); const pT=useRef();
   const W=(c.works||[]).find(x=>x.id===w.id)||w; const nC=(c.workcm||[]).filter(x=>x.w===w.id).length;
   useEffect(()=>{ if(w.kind==='code'&&code==null) c.stCode(w.id).then(x=>setCode(x||'<p style="color:#fff;font:16px system-ui;padding:20px">코드를 불러오지 못했어요.</p>')); c.stPlay&&c.stPlay(w); document.documentElement.classList.add('st99-on'); return ()=>document.documentElement.classList.remove('st99-on'); },[]);
@@ -29912,7 +30259,7 @@ function StPlayer({c,w,onClose}){ const [code,setCode]=useState(w.kind==='code'?
       <button type="button" className="s30-ib tap" onClick=${goFs} aria-label="전체 화면"><${Icon} n="expand" s=${19} w=${2.3}/></button>
       ${w.url&&/^https?:/i.test(w.url)?html`<a className="s30-ib tap" href=${w.url} target="_blank" rel="noopener noreferrer" onClick=${()=>haptic(6)} aria-label="사이트로 가기"><${Icon} n="ext" s=${18} w=${2.4}/></a>`:null}
 </header>
-    <div className="s30-plb">${w.kind==='code'?(code==null?null:html`<iframe key=${k} ref=${fr} title=${w.title} srcdoc=${stWrap(code,w.id)} onLoad=${()=>setLd(false)} sandbox="allow-scripts allow-pointer-lock allow-popups allow-forms" allow="fullscreen; autoplay; gamepad" referrerpolicy="no-referrer"></iframe>`)
+    <div className="s30-plb">${w.kind==='code'?(code==null?null:html`<iframe key=${k} ref=${fr} title=${w.title} srcdoc=${doc} onLoad=${()=>setLd(false)} sandbox="allow-scripts allow-pointer-lock allow-popups allow-forms" allow="fullscreen; autoplay; gamepad" referrerpolicy="no-referrer"></iframe>`)
       :html`<iframe key=${k} title=${w.title} src=${w.url} onLoad=${()=>setLd(false)} sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock" allow="fullscreen; autoplay; gamepad" referrerpolicy="no-referrer"></iframe>`}
       ${ld?html`<div className="s30-ld"><${StIcon} w=${W} s=${72}/><i></i></div>`:null}</div>
     ${fs?html`<button type="button" className=${'s30-fsx tap'+(pin?' on':'')} onClick=${()=>{ if(pin) exitFs(); else peek(); }} aria-label="전체 화면 나가기"><${Icon} n=${pin?'x':'dots'} s=${16} w=${2.6}/>${pin?html`<span>나가기</span>`:null}</button>`:null}
@@ -30109,13 +30456,14 @@ function SxCollect({c,eb,t,L,SM,go,run,i,tone}){ if(!L.length) return null;
   return html`<section className=${'sx-col '+(tone||'')} style=${{'--d':(i||0)*80+'ms'}}><em>${eb}</em><h3>${t}</h3><div>${L.map((w,k)=>html`<${SxRow} key=${w.id} c=${c} w=${w} S=${SM[w.studio]} i=${k} onOpen=${go} onRun=${run}/>`)}</div></section>`; }
 
 /* ── 발견 ── */
-function SxFind({c,works,SM,go,run,more}){ const R=sxRank(works); const picks=works.filter(w=>w.pick); const newest=[...works].sort((a,b)=>b.createdAt-a.createdAt);
+function SxFind({c,works,SM,go,run,more,goDev}){ const R=sxRank(works); const picks=works.filter(w=>w.pick); const newest=[...works].sort((a,b)=>b.createdAt-a.createdAt);
   const upd=works.filter(w=>(w.ver||1)>1&&(w.notes||[]).length).sort((a,b)=>((b.notes[0]||{}).at||0)-((a.notes[0]||{}).at||0));
   const hero=picks[0]||R[0]; const second=newest.find(w=>w!==hero); const hidden=sxPick(works.filter(w=>w!==hero&&w!==second),1,sxDay()+3)[0];
   if(!works.length) return html`<div className="sx-empty"><${GlowBox} s=${120}>✨<//><b>아직 스토어에 작품이 없어요</b><small>DKO STUDIO에서 첫 작품을 올려 보세요</small></div>`;
   return html`<div className="sx-feed">
     ${hero?html`<${SxStory} c=${c} big=${true} i=${0} w=${hero} S=${SM[hero.studio]} eb=${hero.pick?'크루 픽 · 지금 경험하세요':'지금 가장 인기'} go=${go} run=${run}/>`:null}
     <${SxCollect} c=${c} i=${1} eb="이번 주" t="크루가 고른 작품" L=${(picks.length?picks:R).slice(0,4)} SM=${SM} go=${go} run=${run} tone="t1"/>
+    <${SxRoadRail} c=${c} SM=${SM} goDev=${goDev}/>
     ${second?html`<${SxStory} c=${c} i=${2} w=${second} S=${SM[second.studio]} eb="새로 나왔어요" go=${go} run=${run}/>`:null}
     ${upd.length?html`<${SxCollect} c=${c} i=${3} eb="업데이트" t="새 버전이 나왔어요" L=${upd.slice(0,3)} SM=${SM} go=${go} run=${run} tone="t2"/>`:null}
     ${hidden?html`<${SxStory} c=${c} i=${4} w=${hidden} S=${SM[hidden.studio]} eb="오늘의 발견" title=${hidden.title} go=${go} run=${run}/>`:null}
@@ -30146,7 +30494,8 @@ function SxApps({c,works,SM,go,run,more,games}){ const [cat,setCat]=useState('al
       <${SxFeatRail} c=${c} L=${feat} SM=${SM} go=${go} run=${run} lab=${(w,k)=>w.pick?'크루 픽':k===0?'지금 인기 '+name:Date.now()-(w.createdAt||0)<7*86400000?'새로운 '+name:'추천 '+name}/>
       <section className="sx-sec"><${SxHead} t=${games?'오늘은 이 게임':'지금 써 봐야 할 '+name} sub=${games?'크루가 즐겨 하는 게임이에요':'크루가 자주 여는 앱이에요'} onMore=${()=>more(games?'오늘은 이 게임':'지금 써 봐야 할 앱',top)}/><${SxPaged} c=${c} L=${top.slice(0,9)} SM=${SM} go=${go} run=${run}/></section>
       ${nw.length>1?html`<section className="sx-sec"><${SxHead} t=${'새로 나온 '+name} sub="갓 올라온 따끈한 작품" onMore=${()=>more('새로 나온 '+name,nw)}/><${SxPaged} c=${c} L=${nw.slice(0,9)} SM=${SM} go=${go} run=${run}/></section>`:null}
-      <section className="sx-sec"><${SxHead} t=${name+' 인기 차트'} onMore=${()=>more(name+' 인기 차트',R,true)}/><${SxPaged} c=${c} L=${R.slice(0,9)} SM=${SM} go=${go} run=${run} rank=${true}/></section><//>`
+      <section className="sx-sec"><${SxHead} t=${name+' 인기 차트'} onMore=${()=>more(name+' 인기 차트',R,true)}/><${SxPaged} c=${c} L=${R.slice(0,9)} SM=${SM} go=${go} run=${run} rank=${true}/></section>
+      <${SxAllSort} c=${c} L=${L} SM=${SM} go=${go} run=${run} name=${name}/><//>`
       :html`<div className="sx-empty sm"><${GlowBox} s=${90}>${games?'🎮':'🛠️'}<//><b>아직 ${name}이 없어요</b><small>DKO STUDIO에서 첫 ${name}을 올려 보세요</small></div>`}</div></div>`; }
 
 /* ── 검색 ── */
@@ -30180,7 +30529,7 @@ function SxApp({c,w0,SM,onBack,run,goDev,go}){ const w=(c.works||[]).find(x=>x.i
   const oth=all.filter(x=>x.studio===w.studio&&x.id!==w.id); const liked=!!(w.likes||{})[c.uid];
   const desc=w.desc||'크루가 만든 작품이에요.'; const long=desc.length>110||desc.split('\n').length>3;
   const Open=html`<${SxOpen} c=${c} w=${w} onRun=${run} big=${true}/>`; const P=stPrice(w);
-  return html`<${SxPage} hero=${true} onBack=${onBack} mini=${html`<span className="sx-mini"><${StIcon} w=${w} s=${30}/></span>`} right=${html`<span className="sx-phx">${Open}</span><button type="button" className="sx-ib tap" onClick=${()=>{ haptic(6); setSh(true); }} aria-label="공유"><${Icon} n="share" s=${19} w=${2.4}/></button>`}>
+  return html`<${SxPage} hero=${true} onBack=${onBack} mini=${html`<span className="sx-mini"><${StIcon} w=${w} s=${30}/></span>`} right=${html`<span className="sx-phx">${Open}</span><${SxAppMenu} c=${c} w=${w} S=${S} share=${()=>{ haptic(6); setSh(true); }} fb=${()=>setTalk('fb')} goDev=${goDev}/>`}>
     <div className="sx-hero" style=${{'--c1':C[0],'--c2':C[1]}}><span className="sx-aur"><i></i><i></i><i></i></span><span className="sx-dust">${[0,1,2,3,4,5,6,7].map(k=>html`<i key=${k} style=${{'--k':k}}></i>`)}</span><${GlowBox} s=${132} a=${C[0]} b="#8A4DFF" c3=${C[1]}>${sxArt(w)}<//></div>
     <div className="sx-app">
       <div className="sx-ah"><${StIcon} w=${w} s=${112}/><div><h1>${w.title}</h1><p>${(desc.split('\n')[0]||'').slice(0,40)}</p><div className="sx-ahb">${Open}<button type="button" className=${'sx-lk tap'+(liked?' on':'')} onClick=${()=>{ c.stLike(w); haptic(liked?6:[8,20,8]); }} aria-label="좋아요"><${Icon} n="heart" s=${18} w=${2.3} fill=${liked?'currentColor':''}/></button></div></div></div>
@@ -30191,6 +30540,7 @@ function SxApp({c,w0,SM,onBack,run,goDev,go}){ const w=(c.works||[]).find(x=>x.i
         <span><small>개발자</small>${S?html`<button type="button" className="sx-stdev tap" onClick=${()=>goDev(S)}><${StLogo} S=${S} s=${26}/></button>`:html`<b>-</b>`}<em>${S?S.name:'스튜디오'}</em></span>
         <span><small>좋아요</small><b>${Object.keys(w.likes||{}).length}</b><em>명</em></span>${P?html`<span><small>가격</small><b className="sx-pp">${P}</b><em>D-ot</em></span>`:null}</div>
       ${nt?html`<section className="sx-sec"><${SxHead} t="새로운 소식"/><div className="sx-nt"><div><span>버전 ${w.ver||nt.v}</span><span>${ago(nt.at)}</span></div><p>${nt.t}</p>${(w.notes||[]).length>1?html`<details><summary>지난 버전 기록</summary>${w.notes.slice(1,8).map(n=>html`<div key=${n.v+'-'+n.at}><b>v${n.v}</b><span>${n.t}</span><small>${ago(n.at)}</small></div>`)}</details>`:null}</div></section>`:null}
+      <${SxAppRoad} c=${c} w=${w} S=${S}/>
       <section className="sx-sec"><${SxHead} t="미리 보기"/><div className="sx-pvs">
         ${w.kind==='code'?html`<div className="sx-pv live">${peek?html`<${StPeek} c=${c} w=${w}/>`:html`<button type="button" className="sx-pvp tap" onClick=${()=>{ haptic(6); setPeek(true); }}><${GlowBox} s=${74} a=${C[0]} b="#8A4DFF" c3=${C[1]}>${sxArt(w)}<//><b>눌러서 미리 보기</b><small>화면 안에서 바로 움직여요</small></button>`}</div>`:null}
         ${shots.map((s,k)=>html`<button key=${'s'+k} type="button" className="sx-pv shot tap" onClick=${()=>{ haptic(6); setSv(k); }}><img src=${s} alt=${w.title+' 미리 보기 '+(k+1)} draggable="false"/></button>`)}
@@ -30217,13 +30567,13 @@ function SxApp({c,w0,SM,onBack,run,goDev,go}){ const w=(c.works||[]).find(x=>x.i
   <//>`; }
 
 /* ── 개발자(스튜디오) 화면 ── */
-function SxDev({c,S0,SM,onBack,go,run}){ const S=(c.studios||[]).find(x=>x.id===S0.id)||S0; const W=sxRank((c.works||[]).filter(w=>w.studio===S.id)); const fol=!!(S.followers||{})[c.uid]; const C=S.col||ST_COL[0];
+function SxDev({c,S0,SM,onBack,go,run,road}){ const S=(c.studios||[]).find(x=>x.id===S0.id)||S0; const W=sxRank((c.works||[]).filter(w=>w.studio===S.id)); const fol=!!(S.followers||{})[c.uid]; const C=S.col||ST_COL[0];
   const P=W.reduce((a,w)=>a+(+w.plays||0),0);
   return html`<${SxPage} onBack=${onBack} title=${S.name}><div className="sx-devh" style=${{'--c1':C[0],'--c2':C[1]}}><span className="sx-aur"><i></i><i></i><i></i></span><${StLogo} S=${S} s=${92}/>
       <h1>${S.name}${S.verified?html`<span className="vf"><${Icon} n="verified" s=${18} w=${2.4}/></span>`:null}</h1><p>${S.bio||'크루 스튜디오'}</p>
       <div className="sx-devs"><span><b>${W.length}</b>작품</span><span><b>${fnum(P)}</b>플레이</span><span><b>${Object.keys(S.followers||{}).length}</b>팔로워</span></div>
       <button type="button" className=${'sx-fol tap'+(fol?' on':'')} onClick=${()=>c.stFollow(S)}>${fol?'팔로잉':'팔로우'}</button></div>
-    <div className="sx-feed">${W.length?html`<section className="sx-sec"><${SxHead} t="작품"/><div className="sx-list">${W.map((w,i)=>html`<${SxRow} key=${w.id} c=${c} w=${w} S=${S} i=${i} onOpen=${go} onRun=${run}/>`)}</div></section>`:html`<div className="sx-empty sm"><b>아직 올린 작품이 없어요</b></div>`}</div><//>`; }
+    <div className="sx-feed"><${SxDevRoad} c=${c} S=${S} go=${go} focus=${road||(window.__lgRoad===S.id&&!(window.__lgRoad=null))}/>${W.length?html`<section className="sx-sec"><${SxHead} t="작품"/><div className="sx-list">${W.map((w,i)=>html`<${SxRow} key=${w.id} c=${c} w=${w} S=${S} i=${i} onOpen=${go} onRun=${run}/>`)}</div></section>`:html`<div className="sx-empty sm"><b>아직 올린 작품이 없어요</b></div>`}</div><//>`; }
 
 /* ── 첫 실행 인사 ── */
 function SxSplash({onDone}){ const first=!window.__sxSeen2; useEffect(()=>{ window.__sxSeen2=1; const t=setTimeout(onDone,first?1250:820); return ()=>clearTimeout(t); },[]);
@@ -30243,14 +30593,14 @@ function DkoStore({c,onExit}){ const [tab,setTab]=useState(()=>{ try{ return ses
   const push=p=>{ haptic(6); setStack(s=>[...s,{...p,id:Date.now()+Math.random()}]); };
   const back=()=>{ const t=stack[stack.length-1]; if(!t) return; setPop(t.id); setTimeout(()=>{ setStack(s=>s.slice(0,-1)); setPop(null); },260); };
   const [buy,setBuy]=useState(null);
-  const go=w=>push({k:'app',w}); const goDev=S=>push({k:'dev',S}); const more=(t,L,rank)=>push({k:'list',t,L,rank}); const runW=w=>{ if(!stOwns(c,w)){ haptic(8); setBuy(w); return; } haptic(12); setRun(w); };
+  const go=w=>push({k:'app',w}); const goDev=(S,o)=>push({k:'dev',S,...(o||{})}); const more=(t,L,rank)=>push({k:'list',t,L,rank}); const runW=w=>{ if(!stOwns(c,w)){ haptic(8); setBuy(w); return; } haptic(12); setRun(w); };
   const setT=k=>{ haptic(5); if(stack.length){ setStack([]); } if(k===tab){ const el=document.querySelector('.sx-tab.on .sx-scr'); el&&el.scrollTo({top:0,behavior:'smooth'}); return; } setTab(k); try{ sessionStorage.setItem('dko-sx-tab',k); }catch(e){} };
   const head=(t)=>html`<div className="sx-hd"><div><small>${tab==='find'?'DKO STORE · '+sxDate():'DKO STORE'}</small><h1>${t}</h1></div><span className="sx-lgo" aria-label="DKO STORE"><${StoreMark} s=${44}/></span></div>`;
-  const body=k=>!wl?html`<${Skel} kind="studio"/>`:k==='find'?html`<${SxFind} c=${c} works=${works} SM=${SM} go=${go} run=${runW} more=${more}/>`:k==='apps'?html`<${SxApps} c=${c} works=${works} SM=${SM} go=${go} run=${runW} more=${more}/>`:k==='games'?html`<${SxApps} games=${true} c=${c} works=${works} SM=${SM} go=${go} run=${runW} more=${more}/>`:html`<${SxSearch} c=${c} works=${works} studios=${studios} SM=${SM} go=${go} run=${runW} more=${more} goDev=${goDev}/>`;
+  const body=k=>!wl?html`<${Skel} kind="studio"/>`:k==='find'?html`<${SxFind} c=${c} works=${works} SM=${SM} go=${go} run=${runW} more=${more} goDev=${goDev}/>`:k==='apps'?html`<${SxApps} c=${c} works=${works} SM=${SM} go=${go} run=${runW} more=${more}/>`:k==='games'?html`<${SxApps} games=${true} c=${c} works=${works} SM=${SM} go=${go} run=${runW} more=${more}/>`:html`<${SxSearch} c=${c} works=${works} studios=${studios} SM=${SM} go=${go} run=${runW} more=${more} goDev=${goDev}/>`;
   const T=SX_TABS.find(x=>x[0]===tab)||SX_TABS[0];
-  return html`<div className="sx-root">
+  return html`<div className="sx-root"><${LgAmbient} cls="sx-amb"/>
     <div className=${'sx-tab on'+(stack.length?' under':'')} key=${tab}><div className="sx-scr">${head(T[1])}${body(tab)}<div className="sx-pad"></div></div></div>
-    ${stack.map((p,i)=>html`<div key=${p.id} data-swipe-pg="1" className=${'sx-stk'+(i<stack.length-1?' under':'')+(pop===p.id?' pop':'')}>${p.k==='app'?html`<${SxApp} c=${c} w0=${p.w} SM=${SM} onBack=${back} run=${runW} goDev=${goDev} go=${go}/>`:p.k==='dev'?html`<${SxDev} c=${c} S0=${p.S} SM=${SM} onBack=${back} go=${go} run=${runW}/>`:html`<${SxList} c=${c} t=${p.t} L=${p.L} SM=${SM} go=${go} run=${runW} rank=${p.rank} onBack=${back}/>`}</div>`)}
+    ${stack.map((p,i)=>html`<div key=${p.id} data-swipe-pg="1" className=${'sx-stk'+(i<stack.length-1?' under':'')+(pop===p.id?' pop':'')}>${p.k==='app'?html`<${SxApp} c=${c} w0=${p.w} SM=${SM} onBack=${back} run=${runW} goDev=${goDev} go=${go}/>`:p.k==='dev'?html`<${SxDev} c=${c} S0=${p.S} SM=${SM} onBack=${back} go=${go} run=${runW} road=${p.road}/>`:html`<${SxList} c=${c} t=${p.t} L=${p.L} SM=${SM} go=${go} run=${runW} rank=${p.rank} onBack=${back}/>`}</div>`)}
     <${SxBar} tab=${tab} set=${setT} exit=${onExit}/>
     ${run?html`<${StPlayer} c=${c} w=${run} onClose=${()=>setRun(null)}/>`:null}
     ${buy?html`<${StBuySheet} c=${c} w=${buy} onClose=${()=>setBuy(null)} onDone=${w=>{ setBuy(null); setRun(w); }}/>`:null}
@@ -30324,9 +30674,11 @@ function SdHome({c,W,myS,go,setTab}){ const cm=c.workcm||[]; const ids=new Set(W
     ${top.length?html`<section className="sd-sec"><h3>작품별 플레이</h3><div className="sd-bars">${top.map((w,i)=>html`<button key=${w.id} type="button" className="tap" onClick=${()=>go({k:'manage',w})}><${StIcon} w=${w} s=${34}/><span><b>${w.title}</b><i><em style=${{width:Math.max(4,(+w.plays||0)/mx*100)+'%','--d':i*80+'ms'}}></em></i></span><small>${fnum(w.plays||0)}</small></button>`)}</div></section>`:null}
     <section className="sd-sec"><h3>최근 반응</h3>${act.length?html`<div className="sd-act">${act.map(x=>{ const m=(c.members||[]).find(z=>z.uid===x.uid), w=W.find(z=>z.id===x.w), T=x.fb?ST_FB[x.fb]:null; return html`<button key=${x.id} type="button" className="tap" onClick=${()=>x.fb?setTab('fb'):w&&sdStore(w)}>${m?html`<${PfpView} m=${m} s=${34}/>`:html`<${Avatar} nick="?" s=${34}/>`}<span><span className="sd-ah"><b>${m?dispName(m):'크루'}</b>${T?html`<em style=${{'--fc':T.c}}>${T.l}</em>`:html`<em className="cm">댓글</em>`}<small>${ago(x.at)}</small></span><p>${x.t||(x.stk?'이모티콘':x.img?'사진':'')}</p><small className="sd-aw">${w?w.title:''}</small></span></button>`; })}</div>`:html`<div className="sd-e"><small>아직 받은 반응이 없어요. 작품을 커뮤니티에 홍보해 보세요.</small></div>`}</section>
   </div>`; }
-function SdWorks({c,W,go,myS}){ const cm=c.workcm||[];
+function SdWorks({c,W,go,myS}){ const cm=c.workcm||[]; const [so,setSo]=useState('up'); const [fs,setFs]=useState('all');
+  W=(fs==='all'?W:W.filter(w=>w.studio===fs)); const W2=so==='up'?null:sxSort(W,so);
   return html`<div className="sd-pg"><button type="button" className="sd-new tap" onClick=${()=>go({k:'edit'})}><span><${Icon} n="rocket" s=${22} w=${2.4}/></span><span><b>새 작품 업로드</b><small>HTML 코드를 붙여 넣거나 링크로 올려요</small></span></button>
-    ${W.length?W.sort((a,b)=>(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt)).map((w,i)=>{ const S=(c.studios||[]).find(x=>x.id===w.studio); const of=cm.filter(x=>x.w===w.id&&x.fb&&(x.st||'open')==='open').length; const a=stAvg(w);
+    ${W.length>1||myS.length>1?html`<div className="sd-wsort">${myS.length>1?html`<${LgSelect} cls="sm" value=${fs} label="스튜디오" icon="code" options=${[{v:'all',l:'모든 스튜디오'},...myS.map(S=>({v:S.id,l:S.name}))]} onChange=${setFs}/>`:html`<span></span>`}<${LgSelect} cls="sm" value=${so} label="정렬" icon="lgsort" align="end" options=${[{v:'up',l:'최근 고친 순',ic:'clock'},...SX_SORT.slice(1)]} onChange=${setSo}/></div>`:null}
+    ${W.length?(W2||W.sort((a,b)=>(b.updatedAt||b.createdAt)-(a.updatedAt||a.createdAt))).map((w,i)=>{ const S=(c.studios||[]).find(x=>x.id===w.studio); const of=cm.filter(x=>x.w===w.id&&x.fb&&(x.st||'open')==='open').length; const a=stAvg(w);
       return html`<div key=${w.id} className="sd-wk" style=${{'--d':i*50+'ms'}}><button type="button" className="sd-wkh tap" onClick=${()=>go({k:'manage',w})}><${StIcon} w=${w} s=${56}/><span><b>${w.title}</b><small>${S?S.name:''} · v${w.ver||1} · ${ago(w.updatedAt||w.createdAt)}</small>
           <span className="sd-ch"><span><${Icon} n="play" s=${10} w=${2.6}/>${fnum(w.plays||0)}</span><span><${Icon} n="heart" s=${10} w=${2.6}/>${Object.keys(w.likes||{}).length}</span>${a?html`<span><${Icon} n="star" s=${10} w=${2.4} fill="currentColor"/>${a.toFixed(1)}</span>`:null}${of?html`<span className="hot"><${Icon} n="bulb" s=${10} w=${2.6}/>${of}</span>`:null}${stPrice(w)?html`<span className="pay"><${Coin} s=${10}/>${stPrice(w)} · ${stEarn(w).n}건</span>`:null}</span></span><${Icon} n="chev" s=${15} w=${2.6}/></button>
         <div className="sd-wka"><button type="button" className="tap" onClick=${()=>go({k:'edit',w})}><${Icon} n="up" s=${14} w=${2.6}/>새 버전</button><button type="button" className="tap" onClick=${()=>sdStore(w)}><${Icon} n="bag" s=${14} w=${2.4}/>스토어</button><button type="button" className="tap" onClick=${()=>go({k:'share',w})}><${Icon} n="share" s=${14} w=${2.4}/>공유</button></div></div>`; })
@@ -30334,7 +30686,7 @@ function SdWorks({c,W,go,myS}){ const cm=c.workcm||[];
 function SdFb({c,W}){ const [ff,setFf]=useState('open'); const [ty,setTy]=useState('all'); const [rp,setRp]=useState(null); const ids=new Set(W.map(w=>w.id)); const WM=Object.fromEntries(W.map(w=>[w.id,w]));
   const all=(c.workcm||[]).filter(x=>x.fb&&ids.has(x.w)); const L=all.filter(x=>(ty==='all'||x.fb===ty)&&(ff==='all'||(ff==='open'?(x.st||'open')==='open':(x.st||'open')!=='open'))).sort((a,b)=>Object.keys(b.ups||{}).length-Object.keys(a.ups||{}).length||b.at-a.at);
   const nm=uid=>{ const m=(c.members||[]).find(z=>z.uid===uid); return m?dispName(m):'크루'; };
-  return html`<div className="sd-pg"><div className="sd-ff">${[['open','열림',all.filter(x=>(x.st||'open')==='open').length],['done','처리됨',all.filter(x=>(x.st||'open')!=='open').length],['all','전체',all.length]].map(([k,l,n])=>html`<button key=${k} type="button" className=${'tap'+(ff===k?' on':'')} onClick=${()=>setFf(k)}>${l} <em>${n}</em></button>`)}</div>
+  return html`<div className="sd-pg"><${LgTabs} cls="sd-lgf" items=${[['open','열림',all.filter(x=>(x.st||'open')==='open').length],['done','처리됨',all.filter(x=>(x.st||'open')!=='open').length],['all','전체',all.length]].map(([k,l,n])=>[k,l,null,n||null])} v=${ff} set=${setFf} label="피드백 상태"/>
     <div className="sd-ty">${[['all','모두','dots','#8B8FA8'],...Object.entries(ST_FB).map(([k,v])=>[k,v.l,v.ic,v.c])].map(([k,l,ic,col])=>html`<button key=${k} type="button" className=${'tap'+(ty===k?' on':'')} style=${{'--fc':col}} onClick=${()=>setTy(k)}><${Icon} n=${ic} s=${12} w=${2.6}/>${l}</button>`)}</div>
     ${L.length?html`<div className="sd-fl">${L.map((x,i)=>{ const T=ST_FB[x.fb]||ST_FB.idea, w=WM[x.w], st=x.st||'open', ups=Object.keys(x.ups||{}).length; return html`<div key=${x.id} className=${'sd-fb'+(st!=='open'?' dn':'')} style=${{'--fc':T.c,'--d':Math.min(i,10)*40+'ms'}}>
       <div className="sd-fbh"><${StIcon} w=${w} s=${22}/><b>${w?w.title:''}</b><span className="sd-tyb"><${Icon} n=${T.ic} s=${11} w=${2.6}/>${T.l}</span></div>
@@ -30370,7 +30722,7 @@ function StudioDev({c,onExit}){ const [tab,setTab]=useState('home'); const [view
       <button type="button" className="sd-pri tap" onClick=${()=>go({k:'sedit'})}><${Icon} n="plus" s=${17} w=${2.8}/>스튜디오 열기</button><button type="button" className="sd-sub tap" onClick=${()=>window.dispatchEvent(new Event('dko-store'))}><${Icon} n="bag" s=${17} w=${2.4}/>DKO STORE 둘러보기</button></div></div>
       ${view&&view.k==='share'?html`<${StShare} c=${c} w=${view.w} S=${(c.studios||[]).find(S=>S.id===view.w.studio)} onClose=${()=>setView(view.back)}/>`:null}</div>`);
   return wrap(html`<div className="s30-v">${Head()}<div className="sd-tabw"><${SdSeg} v=${tab} set=${st}/></div><div className="sd-scr" key=${tab}><div className=${'sd-sl '+(dir>0?'fwd':'bwd')}>
-    ${tab==='home'?html`<${SdHome} c=${c} W=${W} myS=${myS} go=${go} setTab=${st}/>`:tab==='works'?html`<${SdWorks} c=${c} W=${W} myS=${myS} go=${go}/>`:tab==='fb'?html`<${SdFb} c=${c} W=${W}/>`:html`<${SdStudios} c=${c} myS=${myS} W=${W} go=${go}/>`}</div></div>
+    ${tab==='home'?html`<${SdHome} c=${c} W=${W} myS=${myS} go=${go} setTab=${st}/>`:tab==='works'?html`<${SdWorks} c=${c} W=${W} myS=${myS} go=${go}/>`:tab==='road'?html`<${SdRoad} c=${c} myS=${myS}/>`:tab==='fb'?html`<${SdFb} c=${c} W=${W}/>`:html`<${SdStudios} c=${c} myS=${myS} W=${W} go=${go}/>`}</div></div>
     ${view&&view.k==='share'?html`<${StShare} c=${c} w=${view.w} S=${(c.studios||[]).find(S=>S.id===view.w.studio)} onClose=${()=>setView(view.back)}/>`:null}</div>`); }
 function StudioPageHost({c}){ const [o,setO]=useState(false); const [out,setOut]=useState(false);
   useEffect(()=>{ const f=()=>{ setO(true); setOut(false); }; window.addEventListener('dko-studio',f); return ()=>window.removeEventListener('dko-studio',f); },[]);
@@ -30513,7 +30865,7 @@ function StudioPageHost({c}){ const [o,setO]=useState(false); const [out,setOut]
   useEffect(()=>{ if(!o) return; document.documentElement.classList.add('sp97-on'); return ()=>document.documentElement.classList.remove('sp97-on'); },[o]);
   if(!o) return null;
   const close=()=>{ setOut(true); setTimeout(()=>{ setO(false); setOut(false); },300); };
-  return ReactDOM.createPortal(html`<div className=${'sp97 s30 sd'+(out?' out':'')} role="dialog" aria-label="DKO STUDIO"><${StudioDev} c=${c} onExit=${close}/>${spl?html`<${DkoAppSplash} kind="studio" onDone=${()=>setSpl(false)}/>`:null}</div>`,document.body); }
+  return ReactDOM.createPortal(html`<div className=${'sp97 s30 sd'+(out?' out':'')} role="dialog" aria-label="DKO STUDIO"><${LgAmbient} cls="sd-amb" cols=${['#8B7BFF','#FF7A2E','#3FD3FF','#C56BFA']}/><${StudioDev} c=${c} onExit=${close}/>${spl?html`<${DkoAppSplash} kind="studio" onDone=${()=>setSpl(false)}/>`:null}</div>`,document.body); }
 
 /* ── 스토어 · 스튜디오 시트 (다시 만듦): 손잡이 · 머리뿐 아니라 내용이 맨 위일 때 아래로 끌어도 따라와요.
       놓으면 속도를 보고 닫히거나 '톡' 하고 제자리로 · X · 바깥 누르기도 같은 움직임으로 닫혀요 ── */
@@ -31233,6 +31585,341 @@ function StJump(){ const [L,setL]=useState([]); const [on,setOn]=useState(-1); c
   if(vv) vv.addEventListener('resize',seen);
   new MutationObserver(()=>{ seen(); if(R.classList.contains('kbp')&&!R.classList.contains('kb')&&!isDock(document.activeElement)) R.classList.remove('kbp'); }).observe(R,{attributes:true,attributeFilter:['class']});
 })();
+
+/* ═════════ v31.0 DKO LIQUID GLASS (시범 개편: 스토어 · 스튜디오) ═════════
+   첨부한 Liquid Glass 키트(React 19 · Tailwind · WebGL2 묶음)는 DKO(React 18 · 한 HTML 파일)에 그대로 들어가지 않아서,
+   같은 쓰임새의 부품을 DKO 방식으로 새로 만들었어요.
+   LgTabs(미끄러지는 렌즈) · LgSelect(버튼에서 늘어나는 목록) · LgMenuBtn(드롭다운) · LgPopBtn(팝오버)
+   LgCtx(꾹 눌러 메뉴) · LgSwitch · LgRange · LgSearch · LgAmbient(유리 뒤 움직이는 빛) */
+Object.assign(ICONS,{
+  lgroad:'M5 21V4 M5 4h11l-2 4 2 4H5',
+  lgpres:'M3 4h18v12H3z M12 16v4 M8 20h8 M8 11l3-3 2 2 3-3',
+  lgfilt:'M4 6h16 M7 12h10 M10 18h4',
+  lglive:'M12 12h.01 M8.5 8.5a5 5 0 0 0 0 7 M15.5 8.5a5 5 0 0 1 0 7 M5.6 5.6a9 9 0 0 0 0 12.8 M18.4 5.6a9 9 0 0 1 0 12.8',
+  lgdock:'M3 15h18v5H3z M7 11h4v4H7z M13 8h4v7h-4z',
+  lgsort:'M7 4v16 M3 8l4-4 4 4 M17 20V4 M13 16l4 4 4-4',
+  lgcopy:'M8 8h12v12H8z M4 16V4h12',
+  lgflag:'M5 21V4 M5 4h13l-3 5 3 5H5'
+});
+if(typeof NOTIF_KIND!=='undefined') NOTIF_KIND.studio={icon:'code',c:'#9B7BFF',l:'스튜디오'};
+
+const useLayoutEffect=React.useLayoutEffect;
+const LG_OUT='cubic-bezier(.2,.9,.25,1)', LG_SP='cubic-bezier(.3,1.35,.5,1)';
+const lgReduce=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+
+/* ── 떠 있는 유리 판 (메뉴 · 고르기 · 팝오버 공용) ──
+   mode 'over' : 버튼 자리에서 그대로 늘어나요 (GlassSelect · GlassDropdownMenu)
+   mode 'pop'  : 버튼 아래(또는 위)에서 물방울처럼 톡 펼쳐져요 (GlassPopover) */
+function lgPlace(A,P,align,mode){ const vw=innerWidth, vh=innerHeight, m=10;
+  let left=align==='end'?A.right-P.w:align==='center'?A.left+A.width/2-P.w/2:A.left; left=Math.max(m,Math.min(vw-P.w-m,left)); let top, up=false;
+  if(mode==='over'){ top=A.top; if(top+P.h>vh-m){ const t2=A.bottom-P.h; if(t2>=m){ top=t2; up=true; } else top=Math.max(m,vh-m-P.h); } }
+  else { top=A.bottom+10; if(top+P.h>vh-m&&A.top-10-P.h>m){ top=A.top-10-P.h; up=true; } else if(top+P.h>vh-m) top=Math.max(m,vh-m-P.h); }
+  return {left:Math.round(left),top:Math.round(top),up}; }
+function LgFloat({anchor,onClose,mode,align,cls,children,label,role,minW,onKey}){ const R=useRef(null), done=useRef(false); const [pos,setPos]=useState(null);
+  const fin=v=>{ if(done.current) return; done.current=true; const el=R.current; const A=anchor&&anchor.getBoundingClientRect();
+    if(el&&el.animate&&!lgReduce()&&pos&&A){ const a=el.animate(mode==='over'?[{clipPath:'inset(0 0 0 0 round 20px)',opacity:1},{clipPath:lgInset(A,pos,el),opacity:0}]:[{transform:'none',opacity:1},{transform:'scale(.6,.4)',opacity:0,filter:'blur(4px)'}],{duration:mode==='over'?240:200,easing:'cubic-bezier(.4,0,.7,.4)',fill:'forwards'}); a.onfinish=()=>onClose(v); }
+    else onClose(v); };
+  useLayoutEffect(()=>{ const el=R.current; if(!el||!anchor) return; const A=anchor.getBoundingClientRect(); if(minW) el.style.minWidth=Math.max(minW,A.width)+'px'; const P={w:el.offsetWidth,h:el.offsetHeight}; setPos({...lgPlace(A,P,align,mode),A}); },[]);
+  useEffect(()=>{ const el=R.current; if(!pos||!el) return; const A=pos.A;
+    if(el.animate&&!lgReduce()){ if(mode==='over'){ el.animate([{clipPath:lgInset(A,pos,el)},{clipPath:'inset(0 0 0 0 round 20px)'}],{duration:440,easing:'cubic-bezier(.25,1.2,.4,1)'});
+        el.querySelectorAll('.lg-it').forEach((it,i)=>it.animate([{opacity:0,transform:'translateY('+(pos.up?6:-6)+'px) scale(.96)'},{opacity:1,transform:'none'}],{duration:300,delay:60+i*22,easing:LG_OUT,fill:'backwards'})); }
+      else { const ox=(A.left+A.width/2-pos.left), oy=pos.up?el.offsetHeight:0; el.style.transformOrigin=ox+'px '+oy+'px'; el.animate([{transform:'scale(.18,.1)',opacity:0,filter:'blur(6px)'},{transform:'scale(1.04,1.08)',opacity:1,filter:'blur(0)',offset:.55},{transform:'scale(.995,.99)',offset:.8},{transform:'none'}],{duration:520,easing:'cubic-bezier(.3,.9,.4,1)'}); } }
+    const f=el.querySelector('[aria-selected="true"],.lg-it:not([disabled])'); f&&f.focus&&f.focus({preventScroll:true});
+    const out=e=>{ if(el.contains(e.target)||(anchor&&anchor.contains(e.target))) return; fin(); };
+    const key=e=>{ if(e.key==='Escape'){ e.preventDefault(); fin(); anchor&&anchor.focus&&anchor.focus({preventScroll:true}); return; }
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const L=[...el.querySelectorAll('.lg-it:not([disabled])')]; const i=L.indexOf(document.activeElement); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } onKey&&onKey(e); };
+    const sc=e=>{ if(el.contains(e.target)) return; fin(); };
+    document.addEventListener('pointerdown',out,true); document.addEventListener('keydown',key); window.addEventListener('resize',fin); document.addEventListener('scroll',sc,true);
+    return ()=>{ document.removeEventListener('pointerdown',out,true); document.removeEventListener('keydown',key); window.removeEventListener('resize',fin); document.removeEventListener('scroll',sc,true); }; },[pos]);
+  return ReactDOM.createPortal(html`<div ref=${R} className=${'lg lg-fl '+(mode==='over'?'over ':'pop ')+(cls||'')+(pos&&pos.up?' up':'')} role=${role||'menu'} aria-label=${label||''} style=${pos?{left:pos.left+'px',top:pos.top+'px'}:{left:'0px',top:'0px',visibility:'hidden'}}>${typeof children==='function'?children(fin):children}</div>`,document.body); }
+function lgInset(A,pos,el){ const w=el.offsetWidth, h=el.offsetHeight; const x=Math.max(0,A.left-pos.left), y=Math.max(0,A.top-pos.top); const r=Math.max(0,w-x-A.width), b=Math.max(0,h-y-A.height); return 'inset('+y+'px '+r+'px '+b+'px '+x+'px round 14px)'; }
+
+/* ── GlassSelect: 버튼에서 목록이 늘어나요 ── */
+function LgSelect({value,options,onChange,label,cls,icon,disabled,placeholder,align,minW}){ const [o,setO]=useState(false); const B=useRef(null); const cur=options.find(x=>x.v===value);
+  return html`<${React.Fragment}><button ref=${B} type="button" className=${'lg lg-sel tap'+(o?' open':'')+(cls?' '+cls:'')} aria-haspopup="listbox" aria-expanded=${o} disabled=${disabled} onClick=${()=>{ if(o) return; haptic(5); setO(true); }}>
+      ${icon?html`<${Icon} n=${icon} s=${15} w=${2.4}/>`:cur&&cur.ic?html`<${Icon} n=${cur.ic} s=${15} w=${2.4}/>`:null}<span className="lg-selv">${label?html`<small>${label}</small>`:null}<b>${cur?cur.l:(placeholder||'고르기')}</b></span><i className="lg-chev"><${Icon} n="down" s=${13} w=${2.8}/></i></button>
+    ${o?html`<${LgFloat} anchor=${B.current} mode="over" align=${align||'start'} cls="lg-list" role="listbox" label=${label||'고르기'} minW=${minW||180} onClose=${()=>setO(false)}>${close=>html`
+      ${label?html`<div className="lg-lh">${label}</div>`:null}<div className="lg-lsc">${options.map(x=>html`<button key=${String(x.v)} type="button" role="option" aria-selected=${x.v===value} className=${'lg-it tap'+(x.v===value?' on':'')} disabled=${x.dis} onClick=${()=>{ haptic(6); if(x.v!==value) onChange(x.v); close(x.v); }}>
+        ${x.ic?html`<span className="lg-ii" style=${x.c?{'--ic':x.c}:null}><${Icon} n=${x.ic} s=${15} w=${2.4}/></span>`:x.c?html`<span className="lg-dot" style=${{'--ic':x.c}}></span>`:null}<span className="lg-il"><b>${x.l}</b>${x.sub?html`<small>${x.sub}</small>`:null}</span>${x.v===value?html`<${Icon} n="check" s=${15} w=${2.8}/>`:null}</button>`)}</div>`}<//>`:null}<//>`; }
+
+/* ── GlassDropdownMenu: 점 세 개 버튼에서 메뉴가 늘어나요 ── */
+function LgMenuBtn({items,icon,label,cls,align,aria,head}){ const [o,setO]=useState(false); const B=useRef(null);
+  return html`<${React.Fragment}><button ref=${B} type="button" className=${'lg lg-mb tap'+(o?' open':'')+(cls?' '+cls:'')} aria-haspopup="menu" aria-expanded=${o} aria-label=${aria||label||'더 보기'} onClick=${()=>{ if(o) return; haptic(5); setO(true); }}><${Icon} n=${icon||'dots'} s=${18} w=${2.6}/>${label?html`<span>${label}</span>`:null}</button>
+    ${o?html`<${LgFloat} anchor=${B.current} mode="over" align=${align||'end'} cls="lg-menu" minW=${220} label=${aria||label||'메뉴'} onClose=${()=>setO(false)}>${close=>html`${head?html`<div className="lg-lh">${head}</div>`:null}${lgItems(items,close)}`}<//>`:null}<//>`; }
+function lgItems(items,close){ return items.filter(Boolean).map((x,i)=>x.sep?html`<i key=${'s'+i} className="lg-sep"></i>`:html`<button key=${i} type="button" role="menuitem" className=${'lg-it tap'+(x.danger?' dn':'')+(x.on?' on':'')} disabled=${x.dis} onClick=${()=>{ haptic(x.danger?[6,20,6]:6); close(); setTimeout(()=>x.f&&x.f(),120); }}><span className="lg-il"><b>${x.l}</b>${x.sub?html`<small>${x.sub}</small>`:null}</span>${x.ic?html`<${Icon} n=${x.ic} s=${17} w=${2.3}/>`:null}</button>`); }
+
+/* ── GlassPopover: 버튼 밑에서 작게 펼쳐지는 설명 ── */
+function LgPopBtn({icon,label,cls,children,aria,align}){ const [o,setO]=useState(false); const B=useRef(null);
+  return html`<${React.Fragment}><button ref=${B} type="button" className=${'lg-pb tap'+(o?' open':'')+(cls?' '+cls:'')} aria-expanded=${o} aria-label=${aria||label||'설명'} onClick=${()=>{ if(o) return; haptic(5); setO(true); }}>${icon?html`<${Icon} n=${icon} s=${15} w=${2.4}/>`:null}${label?html`<span>${label}</span>`:null}</button>
+    ${o?html`<${LgFloat} anchor=${B.current} mode="pop" align=${align||'center'} cls="lg-pop" role="dialog" label=${aria||label||'설명'} onClose=${()=>setO(false)}>${close=>typeof children==='function'?children(close):children}<//>`:null}<//>`; }
+
+/* ── GlassTabs: 유리 렌즈가 미끄러지고, 렌즈 아래 글자는 살짝 커져 보여요 (손가락으로 끌어도 따라와요) ── */
+function LgTabs({items,v,set,cls,icons,scroll,label,size}){ const box=useRef(null), lens=useRef(null), inner=useRef(null), drag=useRef(null); const [g,setG]=useState(null);
+  const idx=Math.max(0,items.findIndex(x=>x[0]===v));
+  const measure=()=>{ const b=box.current; if(!b) return; const L=[...b.querySelectorAll(':scope > .lg-tbs > .lg-tb')]; const el=L[idx]; if(!el) return; setG({x:el.offsetLeft,w:el.offsetWidth,h:el.offsetHeight,y:el.offsetTop,L:L.map(e=>[e.offsetLeft,e.offsetWidth])}); };
+  useLayoutEffect(measure,[idx,items.length]);
+  useEffect(()=>{ const b=box.current; if(!b||typeof ResizeObserver==='undefined') return; const ro=new ResizeObserver(measure); ro.observe(b); return ()=>ro.disconnect(); },[idx]);
+  useEffect(()=>{ if(!scroll||!g) return; const sc=box.current; if(!sc) return; const t=g.x+g.w/2-sc.clientWidth/2; sc.scrollTo({left:Math.max(0,t),behavior:'smooth'}); },[g&&g.x,scroll]);
+  const place=(x,w,sx)=>{ const l=lens.current, i=inner.current; if(!l) return; l.style.transform='translate3d('+x+'px,0,0) scale('+(sx||1)+','+(sx?1/Math.sqrt(sx):1)+')'; l.style.width=w+'px'; if(i) i.style.transform='translate3d('+(-x)+'px,0,0)'; };
+  useLayoutEffect(()=>{ if(g&&!drag.current) place(g.x,g.w); },[g]);
+  const near=x=>{ if(!g) return idx; let k=0,d=1e9; g.L.forEach(([l,w],i)=>{ const dd=Math.abs(l+w/2-x); if(dd<d){ d=dd; k=i; } }); return k; };
+  const pd=e=>{ if(e.button>0||!g||scroll) return; const r=box.current.getBoundingClientRect(); const x=e.clientX-r.left; if(Math.abs(x-(g.x+g.w/2))>g.w*.6) return; drag.current={x0:e.clientX,lx:e.clientX,lt:performance.now(),v:0,on:false,id:e.pointerId,base:g.x}; };
+  const pm=e=>{ const D=drag.current; if(!D||!g) return; const dx=e.clientX-D.x0; if(!D.on){ if(Math.abs(dx)<5) return; D.on=true; try{ box.current.setPointerCapture(D.id); }catch(_){} lens.current&&lens.current.classList.add('drag'); }
+    const now=performance.now(); D.v=D.v*.5+((e.clientX-D.lx)/Math.max(1,now-D.lt))*.5; D.lx=e.clientX; D.lt=now; const max=g.L[g.L.length-1][0]; const x=Math.max(-6,Math.min(max+6,D.base+dx)); const k=near(x+g.w/2); const w=g.L[k][1]+(g.w-g.L[k][1])*.3;
+    place(x,w,1+Math.min(.16,Math.abs(D.v)*.08)); D.k=k; };
+  const pu=()=>{ const D=drag.current; drag.current=null; lens.current&&lens.current.classList.remove('drag'); if(!D||!D.on){ return; } const k=D.k!=null?D.k:idx; if(items[k]&&items[k][0]!==v){ haptic(6); set(items[k][0]); } else if(g) place(g.x,g.w); };
+  return html`<div ref=${box} className=${'lg lg-tabs'+(icons?' ic':'')+(scroll?' scr':'')+(size?' '+size:'')+(cls?' '+cls:'')} role="tablist" aria-label=${label||''} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu}>
+    <div className="lg-tbs">
+      <i className="lg-lens" ref=${lens} aria-hidden="true" style=${g?{height:g.h+'px',top:g.y+'px'}:{opacity:0}}><span className="lg-lensm" ref=${inner}>${items.map(([k,l,ic],i)=>html`<span key=${k} className="lg-tbm" style=${g&&g.L[i]?{left:g.L[i][0]+'px',width:g.L[i][1]+'px',height:g.h+'px'}:null}>${ic?html`<${Icon} n=${ic} s=${icons?22:15} w=${2.3}/>`:null}${icons?null:html`<span>${l}</span>`}</span>`)}</span></i>
+      ${items.map(([k,l,ic,n])=>html`<button key=${k} type="button" role="tab" aria-selected=${k===v} aria-label=${l} className=${'lg-tb tap'+(k===v?' on':'')} onClick=${()=>{ if(k!==v){ haptic(5); set(k); } }}>${ic?html`<${Icon} n=${ic} s=${icons?22:15} w=${2.3}/>`:null}${icons?null:html`<span>${l}</span>`}${n?html`<em>${n}</em>`:null}</button>`)}</div></div>`; }
+
+/* ── Switch: 누르면 엄지가 유리 렌즈처럼 늘어나고, 끌어서 켜고 끌 수 있어요 ── */
+function LgSwitch({on,set,label,sub,dis,cls}){ const B=useRef(null), D=useRef(null); const [press,setPress]=useState(false); const [dx,setDx]=useState(null);
+  const pd=e=>{ if(dis||e.button>0) return; D.current={x:e.clientX,on:false,id:e.pointerId}; setPress(true); };
+  const pm=e=>{ const d=D.current; if(!d) return; const m=e.clientX-d.x; if(!d.on&&Math.abs(m)<4) return; if(!d.on){ d.on=true; try{ B.current.setPointerCapture(d.id); }catch(_){} } setDx(Math.max(-22,Math.min(22,m))); };
+  const pu=()=>{ const d=D.current; D.current=null; setPress(false); if(d&&d.on){ const nv=on?(dx>-8):(dx>8); setDx(null); d.moved=1; if(nv!==on){ haptic(8); set(nv); } B.current&&(B.current.__skip=1); } else setDx(null); };
+  const sw=html`<button ref=${B} type="button" role="switch" aria-checked=${!!on} aria-label=${label||''} disabled=${dis} className=${'lg-sw tap'+(on?' on':'')+(press?' press':'')+(dx!=null?' drag':'')} style=${dx!=null?{'--dx':dx+'px'}:null}
+      onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu} onClick=${e=>{ e.stopPropagation(); if(B.current&&B.current.__skip){ B.current.__skip=0; return; } haptic(8); set(!on); }}><i className="lg-swt"></i><i className="lg-swk"><i></i></i></button>`;
+  if(!label) return sw;
+  return html`<div className=${'lg-swr'+(dis?' dis':'')+(cls?' '+cls:'')} onClick=${()=>{ if(!dis){ haptic(8); set(!on); } }}><span><b>${label}</b>${sub?html`<small>${sub}</small>`:null}</span>${sw}</div>`; }
+
+/* ── RangeSlider: 유리 엄지 ── */
+function LgRange({v,set,min=0,max=100,step=5,label,unit}){ const B=useRef(null); const [a,setA]=useState(false); const p=(v-min)/(max-min)*100;
+  const at=e=>{ const r=B.current.getBoundingClientRect(); let x=(e.clientX-r.left)/r.width; x=Math.max(0,Math.min(1,x)); const nv=Math.round((min+x*(max-min))/step)*step; if(nv!==v){ set(nv); if(nv%25===0) haptic(4); } };
+  return html`<div className="lg-rg">${label?html`<div className="lg-rgh"><span>${label}</span><b>${v}${unit||''}</b></div>`:null}
+    <div ref=${B} className=${'lg-rgt'+(a?' act':'')} role="slider" tabIndex="0" aria-label=${label||''} aria-valuemin=${min} aria-valuemax=${max} aria-valuenow=${v} style=${{'--p':p+'%'}}
+      onPointerDown=${e=>{ setA(true); try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} at(e); }} onPointerMove=${e=>{ if(a) at(e); }} onPointerUp=${()=>setA(false)} onPointerCancel=${()=>setA(false)}
+      onKeyDown=${e=>{ if(e.key==='ArrowRight'||e.key==='ArrowUp'){ e.preventDefault(); set(Math.min(max,v+step)); } if(e.key==='ArrowLeft'||e.key==='ArrowDown'){ e.preventDefault(); set(Math.max(min,v-step)); } }}>
+      <i className="lg-rgf"></i><i className="lg-rgk"></i></div></div>`; }
+
+/* ── 유리 뒤에서 천천히 흐르는 빛 (유리가 굴절할 색) ── */
+function LgAmbient({cols,cls}){ const C=cols||['#FF7A2E','#7A5CFF','#2FC9FF','#FF4FA3']; return html`<div className=${'lg-amb'+(cls?' '+cls:'')} aria-hidden="true" style=${{'--a1':C[0],'--a2':C[1],'--a3':C[2],'--a4':C[3]||C[0]}}><i></i><i></i><i></i><i></i><b></b></div>`; }
+
+/* ── GlassMenu: 꾹 누르면 그 칸이 떠오르고 아래(위)에 메뉴가 펼쳐져요 ── */
+function lgLong(cb,ms){ const T=useRef(null), P=useRef(null);
+  const clear=()=>{ clearTimeout(T.current); T.current=null; P.current=null; };
+  return { onPointerDown:e=>{ if(e.button>0) return; const el=e.currentTarget; P.current={x:e.clientX,y:e.clientY}; clearTimeout(T.current); T.current=setTimeout(()=>{ T.current=null; el.__lgLong=1; haptic([8,30,12]); cb(el); },ms||480); },
+    onPointerMove:e=>{ const p=P.current; if(p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>8) clear(); }, onPointerUp:clear, onPointerCancel:clear, onPointerLeave:clear,
+    onClickCapture:e=>{ if(e.currentTarget.__lgLong){ e.currentTarget.__lgLong=0; e.stopPropagation(); e.preventDefault(); } },
+    onContextMenu:e=>{ e.preventDefault(); } }; }
+function LgCtx({el,items,onClose,head}){ const [out,setOut]=useState(false); const M=useRef(null); const r=useMemo(()=>el.getBoundingClientRect(),[]);
+  const close=()=>{ if(out) return; setOut(true); setTimeout(onClose,220); };
+  const below=r.bottom+260<innerHeight||r.top<innerHeight/2; const mx=Math.max(12,Math.min(innerWidth-252,r.left));
+  useEffect(()=>{ const k=e=>{ if(e.key==='Escape') close(); }; document.addEventListener('keydown',k); return ()=>document.removeEventListener('keydown',k); },[]);
+  const clone=useMemo(()=>{ const c=el.cloneNode(true); c.removeAttribute('style'); return c.outerHTML; },[]);
+  return ReactDOM.createPortal(html`<div className=${'lg-ctx'+(out?' out':'')} onClick=${close} role="dialog" aria-label="메뉴">
+    <div className="lg-ctxl" style=${{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'}} dangerouslySetInnerHTML=${{__html:clone}}></div>
+    <div ref=${M} className=${'lg lg-ctxm'+(below?'':' up')} style=${below?{left:mx+'px',top:(r.bottom+10)+'px'}:{left:mx+'px',bottom:(innerHeight-r.top+10)+'px'}} onClick=${e=>e.stopPropagation()} role="menu">${head?html`<div className="lg-lh">${head}</div>`:null}${lgItems(items,close)}</div></div>`,document.body); }
+
+/* ── GlassSearch: 누르면 넓어지고 [취소]가 미끄러져 들어와요 ── */
+function LgSearch({q,setQ,ph,inp,onFocus,onCancel,act,onSubmit}){ const [f,setF]=useState(false); const own=useRef(null); const R=inp||own;
+  return html`<div className=${'lg-sch'+(f||act?' act':'')}><label className="lg lg-schf"><${Icon} n="search" s=${17} w=${2.4}/><input ref=${R} value=${q} placeholder=${ph||'검색'} enterKeyHint="search" onFocus=${()=>{ setF(true); onFocus&&onFocus(); }} onBlur=${()=>setTimeout(()=>setF(false),120)} onInput=${e=>setQ(e.target.value)} onKeyDown=${e=>{ if(e.key==='Enter'){ e.preventDefault(); onSubmit&&onSubmit(q); R.current&&R.current.blur(); } }}/>
+      ${q?html`<button type="button" className="lg-schx tap" onClick=${()=>{ setQ(''); R.current&&R.current.focus(); }} aria-label="지우기"><${Icon} n="x" s=${11} w=${3}/></button>`:null}</label>
+    <button type="button" className="lg-schc tap" tabIndex=${f||act?0:-1} onClick=${()=>{ setQ(''); R.current&&R.current.blur(); setF(false); onCancel&&onCancel(); }}>취소</button></div>`; }
+
+/* ═════════ v31.0 스튜디오 로드맵 · 라이브 발표 ═════════
+   로드맵은 스튜디오 문서의 road 칸에 담아요 (새 컬렉션 · 새 보안 규칙 없이 동작).
+   road: [{id,t,d,st:'plan'|'doing'|'test'|'done',due:'YYYY-MM'|'',p:0~100,w:작품id|null,pub,fans:{uid:시각},at,doneAt}]
+   live: {on,by,i,at,rx:{clap,fire,idea}} — 발표자가 넘긴 장을 크루 화면이 따라가요 */
+const RD_ST={plan:{l:'계획',c:'#8FA8FF',ic:'lgflag'},doing:{l:'진행 중',c:'#FF9A4D',ic:'bolt'},test:{l:'테스트',c:'#C58BFF',ic:'eye'},done:{l:'완료',c:'#3DDC97',ic:'check'}};
+const RD_RX=[['clap','👏'],['fire','🔥'],['idea','💡'],['love','💜']];
+const rdList=S=>Array.isArray(S&&S.road)?S.road:[];
+const rdPub=S=>rdList(S).filter(x=>x.pub!==false);
+const rdFans=x=>Object.keys((x&&x.fans)||{}).length;
+const rdProg=L=>L.length?Math.round(L.reduce((a,x)=>a+(x.st==='done'?100:+x.p||0),0)/L.length):0;
+const rdLiveOn=S=>!!(S&&S.live&&S.live.on&&Date.now()-(S.live.at||0)<3*3600000);
+function rdMonths(){ const d=new Date(); const L=[{v:'',l:'시기 미정',ic:'clock'}]; for(let i=-1;i<12;i++){ const t=new Date(d.getFullYear(),d.getMonth()+i,1); const v=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0'); L.push({v,l:(t.getFullYear()!==d.getFullYear()?t.getFullYear()+'년 ':'')+(t.getMonth()+1)+'월',sub:i===0?'이번 달':i===1?'다음 달':i===-1?'지난달':null,ic:'calendar'}); } return L; }
+const rdDue=v=>{ if(!v) return '시기 미정'; const [y,m]=String(v).split('-').map(Number); const d=new Date(); return (y!==d.getFullYear()?y+'년 ':'')+m+'월'; };
+const rdLate=x=>{ if(!x.due||x.st==='done') return false; const [y,m]=x.due.split('-').map(Number); const d=new Date(); return y*12+m<d.getFullYear()*12+d.getMonth()+1; };
+
+function lgApi(c,o){ if(!c||c.__lg) return; c.__lg=1; const push=(o&&o.pushNotif)||(()=>{}); const st=c.store; if(!st) return;
+  const cur=S=>(c.studios||[]).find(x=>x.id===S.id)||S;
+  const fol=S=>Object.keys(S.followers||{}).filter(u=>u!==c.uid);
+  c.rdSave=async(S0,x,op)=>{ const S=cur(S0); op=op||{}; const t=String(x.t||'').trim().slice(0,60); if(!t){ c.notify('계획 이름을 적어 주세요.','err'); return null; }
+    const L=rdList(S); const old=L.find(y=>y.id===x.id); const now=Date.now();
+    const it={id:x.id||('r'+now.toString(36)+Math.random().toString(36).slice(2,5)),t,d:String(x.d||'').slice(0,600),st:RD_ST[x.st]?x.st:'plan',due:x.due||'',p:Math.max(0,Math.min(100,Math.round(+x.p||0))),w:x.w||null,pub:x.pub!==false,fans:(old&&old.fans)||{},at:(old&&old.at)||now,up:now,by:(old&&old.by)||c.uid};
+    if(it.st==='done'){ it.p=100; it.doneAt=(old&&old.doneAt)||now; } else delete it.doneAt;
+    const road=old?L.map(y=>y.id===it.id?it:y):[...L,it];
+    try{ await st.update('studios',S.id,{road}); }catch(e){ c.notify('저장하지 못했어요.','err'); return null; }
+    if(op.notify&&it.pub){ const to=new Set(fol(S)); if(!old) to.forEach(u=>push(u,'studio',S.name+' 로드맵','새 계획 · '+it.t+(it.due?' ('+rdDue(it.due)+')':''),{studio:S.id,road:1}));
+      else if(it.st==='done'&&old.st!=='done'){ Object.keys(it.fans||{}).forEach(u=>u!==c.uid&&to.add(u)); to.forEach(u=>push(u,'studio',S.name+' · 완료했어요!','"'+it.t+'" 이(가) 끝났어요',{studio:S.id,road:1})); } }
+    c.notify(old?'로드맵을 고쳤어요':'로드맵에 올렸어요','ok'); return it.id; };
+  c.rdDel=async(S0,id)=>{ const S=cur(S0); await st.update('studios',S.id,{road:rdList(S).filter(y=>y.id!==id)}).catch(()=>{}); c.notify('로드맵에서 지웠어요'); };
+  c.rdMove=async(S0,id,dir)=>{ const S=cur(S0); const L=[...rdList(S)]; const i=L.findIndex(y=>y.id===id), j=i+dir; if(i<0||j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; await st.update('studios',S.id,{road:L}).catch(()=>{}); };
+  c.rdFan=async(S0,id)=>{ const S=cur(S0); const L=rdList(S).map(y=>{ if(y.id!==id) return y; const f={...(y.fans||{})}; if(f[c.uid]) delete f[c.uid]; else f[c.uid]=Date.now(); return {...y,fans:f}; }); await st.update('studios',S.id,{road:L}).catch(()=>{}); };
+  c.rdLiveStart=async(S0,notify)=>{ const S=cur(S0); await st.update('studios',S.id,{live:{on:1,by:c.uid,i:0,at:Date.now(),rx:{}}}).catch(()=>{}); if(notify) fol(S).forEach(u=>push(u,'studio',S.name+' · 라이브 발표','지금 로드맵 발표를 하고 있어요. 같이 봐요!',{studio:S.id,live:1})); };
+  c.rdLiveGo=(S0,i)=>{ const S=cur(S0); if(!rdLiveOn(S)) return; st.update('studios',S.id,{live:{...S.live,i,at:Date.now()}}).catch(()=>{}); };
+  c.rdLiveEnd=async S0=>{ const S=cur(S0); await st.update('studios',S.id,{live:null}).catch(()=>{}); };
+  c.rdReact=(S0,k)=>{ const S=cur(S0); if(!rdLiveOn(S)) return; const rx={...(S.live.rx||{})}; rx[k]=(+rx[k]||0)+1; st.update('studios',S.id,{live:{...S.live,rx}}).catch(()=>{}); };
+  const on=c.openNotif; if(typeof on==='function') c.openNotif=n=>{ const L=(n&&n.link)||{}; if(L.studio||L.work){ try{ c.setSheet&&c.setSheet(null); }catch(e){} window.__stStart=L.work?{w:L.work}:{s:L.studio}; if(L.live) window.__lgLive=L.studio; if(L.road) window.__lgRoad=L.studio; window.dispatchEvent(new Event('dko-store')); return; } return on(n); };
+}
+
+/* ── 로드맵 칸 ── */
+function RdBadge({st}){ const T=RD_ST[st]||RD_ST.plan; return html`<span className="rd-bd" style=${{'--rc':T.c}}><${Icon} n=${T.ic} s=${11} w=${2.8}/>${T.l}</span>`; }
+function RdCard({c,S,x,can,onEdit,i,goW,mini}){ const T=RD_ST[x.st]||RD_ST.plan; const W=x.w?(c.works||[]).find(w=>w.id===x.w):null; const fan=!!(x.fans||{})[c.uid]; const n=rdFans(x); const p=x.st==='done'?100:(+x.p||0);
+  const items=can?[{l:'고치기',ic:'edit',f:()=>onEdit(x)},x.st!=='done'?{l:'완료로 표시',ic:'check',sub:'기대한 크루에게 알려요',f:()=>c.rdSave(S,{...x,st:'done'},{notify:true})}:{l:'다시 진행 중으로',ic:'bolt',f:()=>c.rdSave(S,{...x,st:'doing',p:Math.min(90,+x.p||0)})},
+    {l:x.pub===false?'스토어에 공개':'스토어에서 숨기기',ic:x.pub===false?'eye':'eyeoff',f:()=>c.rdSave(S,{...x,pub:x.pub===false})},{sep:1},{l:'위로',ic:'up',f:()=>c.rdMove(S,x.id,-1)},{l:'아래로',ic:'down',f:()=>c.rdMove(S,x.id,1)},{sep:1},{l:'지우기',ic:'trash',danger:1,f:()=>dkoAsk('"'+x.t+'" 계획을 지울까요?').then(ok=>ok&&c.rdDel(S,x.id))}]:null;
+  return html`<div className=${'lg rd-card'+(x.st==='done'?' dn':'')+(mini?' mini':'')+(x.pub===false?' hid':'')} style=${{'--rc':T.c,'--d':Math.min(i||0,10)*45+'ms'}}>
+    <div className="rd-top"><${RdBadge} st=${x.st}/><span className=${'rd-due'+(rdLate(x)?' late':'')}><${Icon} n="calendar" s=${11} w=${2.6}/>${rdDue(x.due)}</span>${x.pub===false?html`<span className="rd-hd"><${Icon} n="eyeoff" s=${11} w=${2.6}/>숨김</span>`:null}${items?html`<${LgMenuBtn} cls="rd-mb" items=${items} aria="계획 메뉴" head=${x.t}/>`:null}</div>
+    <b className="rd-t">${x.t}</b>${x.d&&!mini?html`<p className="rd-d">${x.d}</p>`:null}
+    <div className="rd-pr"><i><b style=${{width:p+'%'}}></b></i><small>${p}%</small></div>
+    <div className="rd-ft">${W?html`<button type="button" className="rd-w tap" onClick=${()=>goW&&goW(W)}><${StIcon} w=${W} s=${20}/>${W.title}</button>`:html`<span></span>`}
+      <button type="button" className=${'rd-fan tap'+(fan?' on':'')} onClick=${()=>{ haptic(fan?5:[6,18,8]); c.rdFan(S,x.id); }} aria-pressed=${fan}><${Icon} n="heart" s=${13} w=${2.4} fill=${fan?'currentColor':''}/>${x.st==='done'?'좋아요':'기대돼요'}${n?html`<em>${n}</em>`:null}</button></div></div>`; }
+
+/* ── 로드맵 고치기 시트 ── */
+function RdEdit({c,S,x,onClose}){ const W=(c.works||[]).filter(w=>w.studio===S.id); const [f,setF]=useState(()=>x?{...x}:{t:'',d:'',st:'plan',due:'',p:0,w:null,pub:true}); const [nt,setNt]=useState(!x); const [busy,setBusy]=useState(false); const set=(k,v)=>setF(o=>({...o,[k]:v}));
+  return html`<${SxSheet} cls="sxs-lg rd-ed" label=${x?'계획 고치기':'새 계획'} onClose=${onClose}>${close=>html`
+    <div className="sxs-th"><span className="rd-edi"><${Icon} n="lgroad" s=${17} w=${2.4}/></span><b>${x?'계획 고치기':'로드맵에 계획 올리기'}</b><button type="button" className="sx-ib sm tap" onClick=${close} aria-label="닫기"><${Icon} n="x" s=${16} w=${2.6}/></button></div>
+    <div className="sxs-sc rd-edb">
+      <label className="lg-fld"><span>이름</span><input className="lg lg-in" value=${f.t} maxLength=${60} placeholder="예: 멀티 플레이 · 랭킹 시즌 2" onInput=${e=>set('t',e.target.value)}/></label>
+      <label className="lg-fld"><span>설명 <em>${(f.d||'').length}/600</em></span><textarea className="lg lg-in" value=${f.d} maxLength=${600} rows="3" placeholder="무엇이 바뀌는지, 왜 하는지 크루에게 알려 주세요" onInput=${e=>set('d',e.target.value)}></textarea></label>
+      <div className="lg-fld2"><div className="lg-fld"><span>상태</span><${LgSelect} value=${f.st} label="상태" options=${Object.entries(RD_ST).map(([k,v])=>({v:k,l:v.l,ic:v.ic,c:v.c}))} onChange=${v=>setF(o=>({...o,st:v,p:v==='done'?100:o.p}))}/></div>
+        <div className="lg-fld"><span>목표 시기</span><${LgSelect} value=${f.due||''} label="목표 시기" options=${rdMonths()} onChange=${v=>set('due',v)} align="end"/></div></div>
+      ${f.st==='done'?null:html`<div className="lg-fld"><${LgRange} v=${+f.p||0} set=${v=>set('p',v)} label="진행률" unit="%"/></div>`}
+      <div className="lg-fld"><span>연결할 작품</span><${LgSelect} value=${f.w||''} label="연결할 작품" options=${[{v:'',l:'연결 안 함',ic:'x'},...W.map(w=>({v:w.id,l:w.title,sub:'v'+(w.ver||1),ic:'pad'}))]} onChange=${v=>set('w',v||null)}/></div>
+      <div className="lg lg-grp"><${LgSwitch} on=${f.pub!==false} set=${v=>set('pub',v)} label="스토어에 공개" sub="스튜디오 페이지와 [곧 나와요]에 보여요"/><i className="lg-sep"></i>
+        <${LgSwitch} on=${nt} set=${setNt} label="팔로워에게 알리기" sub=${x?'완료로 바꾸면 기대한 크루에게도 알림이 가요':'새 계획을 팔로워 알림 센터로 보내요'} dis=${f.pub===false}/></div>
+    </div>
+    <div className="rd-eda"><button type="button" className="lg lg-btn tap" onClick=${close}>취소</button><button type="button" className="lg lg-btn pri tap" disabled=${busy||!String(f.t||'').trim()} onClick=${async()=>{ setBusy(true); const id=await c.rdSave(S,f,{notify:nt}); setBusy(false); if(id) close(); }}><${Icon} n="check" s=${16} w=${2.8}/>${x?'저장':'올리기'}</button></div>`}<//>`; }
+
+/* ── 스튜디오 앱 · 로드맵 탭 ── */
+function SdRoad({c,myS}){ const [sid,setSid]=useState(()=>(myS[0]||{}).id); const [ff,setFf]=useState('all'); const [ed,setEd]=useState(null); const [pres,setPres]=useState(false);
+  const S=(c.studios||[]).find(x=>x.id===sid)||myS[0]; if(!S) return html`<div className="sd-pg"><div className="sd-e"><${GlowBox} s=${80}>🗺️<//><b>먼저 스튜디오를 열어 주세요</b><small>스튜디오마다 로드맵을 따로 만들 수 있어요</small></div></div>`;
+  const L=rdList(S); const cnt=k=>L.filter(x=>x.st===k).length; const F=ff==='all'?L:L.filter(x=>x.st===ff); const live=rdLiveOn(S);
+  return html`<div className="sd-pg rd-pg">
+    ${myS.length>1?html`<${LgSelect} cls="rd-ss" value=${S.id} label="스튜디오" options=${myS.map(s=>({v:s.id,l:s.name,sub:rdList(s).length+'개 계획',ic:'code'}))} onChange=${setSid}/>`:null}
+    <section className="lg rd-hero" style=${{'--c1':(S.col||ST_COL[0])[0],'--c2':(S.col||ST_COL[0])[1]}}>
+      <div className="rd-hh"><${StLogo} S=${S} s=${44}/><div><small>${S.name} · 개발 로드맵</small><b>${L.length?'전체 진행률 '+rdProg(L.filter(x=>x.pub!==false))+'%':'첫 계획을 올려 보세요'}</b></div>
+        <${LgPopBtn} icon="help" aria="로드맵이란?" cls="rd-help">${html`<div className="lg-popc"><b>로드맵은 이렇게 보여요</b><p>공개한 계획은 DKO STORE의 스튜디오 페이지와 [발견 → 곧 나와요]에 실려요. 크루는 [기대돼요]를 눌러 두고, 완료되면 알림을 받아요.</p><p>[발표하기]로 로드맵을 슬라이드처럼 넘기며 크루와 라이브로 같이 볼 수 있어요.</p></div>`}<//></div>
+      <div className="rd-bar"><i style=${{width:rdProg(L)+'%'}}></i></div>
+      <div className="rd-cnt">${Object.entries(RD_ST).map(([k,v])=>html`<span key=${k} style=${{'--rc':v.c}}><b>${cnt(k)}</b>${v.l}</span>`)}</div>
+      <div className="rd-act"><button type="button" className="lg lg-btn pri tap" onClick=${()=>{ haptic(8); setEd({}); }}><${Icon} n="plus" s=${16} w=${2.8}/>계획 추가</button><button type="button" className=${'lg lg-btn tap'+(live?' live':'')} disabled=${!rdPub(S).length} onClick=${()=>{ haptic(8); setPres(true); }}><${Icon} n=${live?'lglive':'lgpres'} s=${16} w=${2.4}/>${live?'발표 이어 하기':'발표하기'}</button></div></section>
+    ${L.length?html`<${LgTabs} cls="rd-tabs" scroll=${true} items=${[['all','전체',null,L.length||null],...Object.entries(RD_ST).map(([k,v])=>[k,v.l,null,cnt(k)||null])]} v=${ff} set=${setFf} label="상태로 보기"/>`:null}
+    ${F.length?html`<div className="rd-list">${F.map((x,i)=>html`<${RdCard} key=${x.id} c=${c} S=${S} x=${x} i=${i} can=${true} onEdit=${y=>setEd({x:y})} goW=${w=>sdStore(w)}/>`)}</div>`
+      :html`<div className="sd-e"><${GlowBox} s=${76} a="#FF9A4D" b="#7A5CFF" c3="#3FD3FF">🗺️<//><b>${L.length?'이 상태의 계획이 없어요':'아직 로드맵이 비어 있어요'}</b><small>다음 업데이트, 새 모드, 고칠 버그를 계획으로 올리면 크루가 기다려 줘요</small></div>`}
+    ${ed?html`<${RdEdit} c=${c} S=${S} x=${ed.x} onClose=${()=>setEd(null)}/>`:null}
+    ${pres?html`<${LgPresent} c=${c} S0=${S} host=${true} onClose=${()=>setPres(false)}/>`:null}</div>`; }
+
+/* ── 발표 (슬라이드처럼 넘기는 로드맵 · 라이브면 크루 화면이 같이 넘어가요) ── */
+function LgPresent({c,S0,host,onClose}){ const S=(c.studios||[]).find(x=>x.id===S0.id)||S0; const L=rdPub(S); const N=L.length+2; const C=S.col||ST_COL[0];
+  const live=rdLiveOn(S); const mine=live&&S.live.by===c.uid; const [i,setI]=useState(()=>!host&&live?Math.min(N-1,+S.live.i||0):0); const [free,setFree]=useState(!live||host); const [out,setOut]=useState(false); const [fx,setFx]=useState([]); const [nt,setNt]=useState(true);
+  const rx0=useRef(null); const tx=useRef(null);
+  useEffect(()=>{ document.documentElement.classList.add('lgp-on'); return ()=>document.documentElement.classList.remove('lgp-on'); },[]);
+  useEffect(()=>{ if(!host&&live&&!free){ const k=Math.min(N-1,+S.live.i||0); if(k!==i) setI(k); } },[live&&S.live.i,free]);
+  useEffect(()=>{ const rx=live?(S.live.rx||{}):{}; const prev=rx0.current; rx0.current=rx; if(!prev) return; RD_RX.forEach(([k,e])=>{ const d=(+rx[k]||0)-(+prev[k]||0); for(let n=0;n<Math.min(d,6);n++) setTimeout(()=>pop(e),n*90); }); },[live&&JSON.stringify(S.live.rx||{})]);
+  const pop=e=>{ const id=Math.random(); setFx(f=>[...f.slice(-14),{id,e,x:10+Math.random()*80}]); setTimeout(()=>setFx(f=>f.filter(y=>y.id!==id)),1900); };
+  const go=k=>{ k=Math.max(0,Math.min(N-1,k)); if(k===i) return; haptic(6); setI(k); if(host&&mine) c.rdLiveGo(S,k); };
+  const close=()=>{ setOut(true); setTimeout(()=>{ if(host&&mine) c.rdLiveEnd(S); onClose(); },260); };
+  useEffect(()=>{ const k=e=>{ if(e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); go(i+1); } if(e.key==='ArrowLeft'){ e.preventDefault(); go(i-1); } if(e.key==='Escape') close(); }; document.addEventListener('keydown',k); return ()=>document.removeEventListener('keydown',k); },[i,host,mine]);
+  const lock=!host&&live&&!free;
+  const ts=e=>{ tx.current={x:e.touches[0].clientX,y:e.touches[0].clientY}; }; const te=e=>{ const t=tx.current; tx.current=null; if(!t||lock) return; const dx=e.changedTouches[0].clientX-t.x, dy=e.changedTouches[0].clientY-t.y; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3) go(i+(dx<0?1:-1)); };
+  const x=i>0&&i<N-1?L[i-1]:null; const W=x&&x.w?(c.works||[]).find(w=>w.id===x.w):null; const done=L.filter(y=>y.st==='done').length;
+  const slide=i===0?html`<div className="lgp-cv"><${StLogo} S=${S} s=${88}/><em>${S.name}</em><h1>개발 로드맵</h1><p>${new Date().getFullYear()}년 ${new Date().getMonth()+1}월 · 계획 ${L.length}개 · 완료 ${done}개</p><div className="lgp-big"><i style=${{width:rdProg(L)+'%'}}></i></div><small>전체 진행률 ${rdProg(L)}%</small></div>`
+    :x?html`<div className="lgp-it" style=${{'--rc':(RD_ST[x.st]||RD_ST.plan).c}}><div className="lgp-ih"><${RdBadge} st=${x.st}/><span className="rd-due"><${Icon} n="calendar" s=${12} w=${2.6}/>${rdDue(x.due)}</span><span className="lgp-no">${i} / ${L.length}</span></div>
+        <h2>${x.t}</h2>${x.d?html`<p>${x.d}</p>`:null}<div className="lgp-big"><i style=${{width:(x.st==='done'?100:+x.p||0)+'%'}}></i></div><small>${x.st==='done'?'완료했어요':'진행률 '+(+x.p||0)+'%'}${rdFans(x)?' · 기대하는 크루 '+rdFans(x)+'명':''}</small>
+        ${W?html`<div className="lgp-w"><${StIcon} w=${W} s=${40}/><span><b>${W.title}</b><small>v${W.ver||1} · ${fnum(W.plays||0)}번 실행</small></span></div>`:null}</div>`
+    :html`<div className="lgp-cv end"><span className="lgp-ok"><${Icon} n="sparkle" s=${34} w=${2}/></span><h1>함께 만들어 가요</h1><p>${S.name}를 팔로우하면 새 계획과 완료 소식을 알림으로 받아요.</p>${S.by!==c.uid&&!(S.followers||{})[c.uid]?html`<button type="button" className="lg lg-btn pri tap" onClick=${()=>c.stFollow(S)}><${Icon} n="plus" s=${16} w=${2.8}/>팔로우</button>`:html`<small>${Object.keys(S.followers||{}).length}명이 팔로우하고 있어요</small>`}</div>`;
+  return ReactDOM.createPortal(html`<div className=${'lgp'+(out?' out':'')} role="dialog" aria-label=${S.name+' 로드맵 발표'} onTouchStart=${ts} onTouchEnd=${te}>
+    <${LgAmbient} cols=${[C[0],C[1],'#FF8A3D','#3FD3FF']}/>
+    <header className="lgp-hd"><button type="button" className="lg lg-ib tap" onClick=${close} aria-label="닫기"><${Icon} n="x" s=${18} w=${2.6}/></button>
+      <span className="lgp-tt"><b>${S.name}</b><small>${live?(mine?'내가 라이브로 발표 중':'라이브 발표 중'):'로드맵 발표'}</small></span>${live?html`<span className="lgp-live"><i></i>LIVE</span>`:null}</header>
+    <div className="lgp-st"><div className="lg lgp-card" key=${i}>${slide}</div></div>
+    <div className="lgp-fx" aria-hidden="true">${fx.map(f=>html`<span key=${f.id} style=${{left:f.x+'%'}}>${f.e}</span>`)}</div>
+    <footer className="lgp-ft">
+      <div className="lgp-dots">${Array.from({length:N}).map((_,k)=>html`<i key=${k} className=${k===i?'on':k<i?'past':''}></i>`)}</div>
+      ${host?html`<div className="lg lgp-ctl">${!live?html`<${LgSwitch} on=${nt} set=${setNt} label="팔로워 알림"/>`:null}<button type="button" className=${'lg lg-btn tap'+(live?' live':' pri')} onClick=${()=>{ haptic(10); if(live){ if(mine) c.rdLiveEnd(S); } else { c.rdLiveStart(S,nt); c.notify('라이브 발표를 시작했어요. 넘기는 장이 크루 화면에도 같이 넘어가요.','ok'); } }}><${Icon} n="lglive" s=${16} w=${2.4}/>${live?'라이브 끝내기':'라이브로 크루와 같이 보기'}</button></div>`
+        :live?html`<div className="lgp-rx">${RD_RX.map(([k,e])=>html`<button key=${k} type="button" className="lg tap" onClick=${()=>{ haptic(6); pop(e); c.rdReact(S,k); }} aria-label=${'반응 '+e}>${e}</button>`)}<button type="button" className=${'lg lg-btn sm tap'+(free?'':' on')} onClick=${()=>{ setFree(!free); haptic(5); }}>${free?'발표자 따라가기':'따로 넘겨 보기'}</button></div>`:null}
+      <div className="lgp-nav"><button type="button" className="lg lg-ib tap" disabled=${i===0||lock} onClick=${()=>go(i-1)} aria-label="이전"><${Icon} n="chevL" s=${20} w=${2.6}/></button><span>${i+1} / ${N}</span><button type="button" className="lg lg-ib tap" disabled=${i===N-1||lock} onClick=${()=>go(i+1)} aria-label="다음"><${Icon} n="chev" s=${20} w=${2.6}/></button></div></footer>
+  </div>`,document.body); }
+
+/* ── 스토어: 발견 → 곧 나와요 (전체 스튜디오 로드맵) · 라이브 띠 ── */
+function SxRoadRail({c,SM,goDev}){ const S=(c.studios||[]); const live=S.filter(rdLiveOn);
+  const L=S.flatMap(s=>rdPub(s).filter(x=>x.st!=='done').map(x=>({x,s}))).sort((a,b)=>(a.x.due||'9999')<(b.x.due||'9999')?-1:(a.x.due||'9999')>(b.x.due||'9999')?1:rdFans(b.x)-rdFans(a.x)).slice(0,10);
+  const [pv,setPv]=useState(null);
+  if(!L.length&&!live.length) return null;
+  return html`<section className="sx-sec rd-rail">${live.map(s=>html`<button key=${s.id} type="button" className="lg rd-lv tap" onClick=${()=>{ haptic(8); setPv(s); }}><span className="lgp-live"><i></i>LIVE</span><${StLogo} S=${s} s=${30}/><span><b>${s.name}</b><small>지금 로드맵 발표 중 · 같이 보기</small></span><${Icon} n="chev" s=${15} w=${2.6}/></button>`)}
+    ${L.length?html`<${SxHead} t="곧 나와요" sub="스튜디오들이 공개한 개발 로드맵"/><div className="rd-rl">${L.map(({x,s},i)=>{ const T=RD_ST[x.st]||RD_ST.plan; const fan=!!(x.fans||{})[c.uid]; return html`<div key=${s.id+x.id} className="lg rd-rc" style=${{'--rc':T.c,'--d':i*50+'ms','--c1':(s.col||ST_COL[0])[0]}}>
+      <button type="button" className="rd-rcb tap" onClick=${()=>goDev(s,{road:1})}><span className="rd-rch"><${StLogo} S=${s} s=${22}/><small>${s.name}</small></span><${RdBadge} st=${x.st}/><b>${x.t}</b><span className="rd-rcd"><${Icon} n="calendar" s=${11} w=${2.6}/>${rdDue(x.due)}</span><span className="rd-pr"><i><b style=${{width:(+x.p||0)+'%'}}></b></i><small>${+x.p||0}%</small></span></button>
+      <button type="button" className=${'rd-fan tap'+(fan?' on':'')} onClick=${()=>{ haptic(fan?5:[6,18,8]); c.rdFan(s,x.id); }}><${Icon} n="heart" s=${13} w=${2.4} fill=${fan?'currentColor':''}/>기대돼요${rdFans(x)?html`<em>${rdFans(x)}</em>`:null}</button></div>`; })}</div>`:null}
+    ${pv?html`<${LgPresent} c=${c} S0=${pv} host=${false} onClose=${()=>setPv(null)}/>`:null}</section>`; }
+/* 스토어 스튜디오 페이지의 로드맵 */
+function SxDevRoad({c,S,go,focus}){ const L=rdPub(S); const [all,setAll]=useState(false); const [pv,setPv]=useState(null); const R=useRef(null); const live=rdLiveOn(S); const can=stCan(c,S);
+  useEffect(()=>{ if(focus&&R.current) setTimeout(()=>R.current&&R.current.scrollIntoView({behavior:'smooth',block:'start'}),420); },[]);
+  useEffect(()=>{ if(window.__lgLive===S.id){ window.__lgLive=null; if(live) setTimeout(()=>setPv('live'),500); } },[]);
+  if(!L.length&&!live) return null; const open=L.filter(x=>x.st!=='done'), dn=L.filter(x=>x.st==='done'); const show=all?[...open,...dn]:open.slice(0,4);
+  return html`<section className="sx-sec rd-dev" ref=${R}><div className="rd-devh"><${SxHead} t="개발 로드맵" sub=${'진행률 '+rdProg(L)+'% · 완료 '+dn.length+' / '+L.length}/>${L.length?html`<button type="button" className="lg lg-btn sm tap" onClick=${()=>{ haptic(6); setPv(live?'live':'self'); }}><${Icon} n=${live?'lglive':'lgpres'} s=${14} w=${2.4}/>${live?'라이브 보기':'발표 보기'}</button>`:null}</div>
+    ${live?html`<button type="button" className="lg rd-lv tap" onClick=${()=>setPv('live')}><span className="lgp-live"><i></i>LIVE</span><span><b>지금 발표 중이에요</b><small>발표자가 넘기는 장이 같이 넘어가요</small></span><${Icon} n="chev" s=${15} w=${2.6}/></button>`:null}
+    <div className="rd-list">${show.map((x,i)=>html`<${RdCard} key=${x.id} c=${c} S=${S} x=${x} i=${i} can=${false} goW=${go}/>`)}</div>
+    ${L.length>show.length?html`<button type="button" className="lg lg-btn wide tap" onClick=${()=>setAll(true)}>${dn.length&&!all?'완료한 계획까지 모두 보기 ('+L.length+')':'모두 보기'}</button>`:null}
+    ${pv?html`<${LgPresent} c=${c} S0=${S} host=${can&&pv==='self'} onClose=${()=>setPv(null)}/>`:null}</section>`; }
+/* 앱 페이지: 이 앱의 로드맵 */
+function SxAppRoad({c,w,S}){ if(!S) return null; const L=rdPub(S).filter(x=>x.w===w.id); if(!L.length) return null; const open=L.filter(x=>x.st!=='done');
+  return html`<section className="sx-sec"><${SxHead} t="다음 업데이트 계획" sub=${S.name+'의 로드맵에서'}/><div className="rd-list">${(open.length?open:L).slice(0,3).map((x,i)=>html`<${RdCard} key=${x.id} c=${c} S=${S} x=${x} i=${i} mini=${true}/>`)}</div></section>`; }
+
+/* ═════════ v31.0 스토어 · 스튜디오에 유리 부품 끼우기 ═════════ */
+if(typeof sdTabs!=='undefined'&&!sdTabs.some(x=>x[0]==='road')) sdTabs.splice(2,0,['road','로드맵']);
+
+/* 아래 탭 바: 유리 렌즈가 미끄러져요 (끌어서 옮길 수도 있어요) */
+function SxBar({tab,set,exit}){ return html`<nav className="sx-bar lgb"><button type="button" className="lg lg-ib sx-bx tap" data-swipe-last="1" onClick=${exit} aria-label="플레이로 나가기"><${Icon} n="chevL" s=${22} w=${2.6}/></button><${LgTabs} cls="sx-lgt" icons=${true} items=${SX_TABS} v=${tab} set=${set} label="스토어 탭"/></nav>`; }
+/* 분류 칩 → 유리 렌즈 탭 */
+function SxChips({L,v,set}){ return html`<${LgTabs} cls="sx-lgc" scroll=${true} items=${L.map(([k,l])=>[k,l])} v=${v} set=${set} label="분류"/>`; }
+/* 스튜디오 앱 위 탭 */
+function SdSeg({v,set}){ return html`<${LgTabs} cls="sd-lgt" items=${sdTabs.map(([k,l])=>[k,l])} v=${v} set=${set} label="스튜디오 메뉴"/>`; }
+
+/* 독 · 링크 */
+function sxDock(c,w){ const L=dockGet(c); const has=stAppsOf(c).includes(w.id); if(L.includes('w:'+w.id)){ dockSet(L.filter(x=>x!=='w:'+w.id)); c.notify('독에서 뺐어요'); return; } if(L.length>=DOCK_MAX) return c.notify('독이 가득 찼어요. 메인 독을 꾹 눌러 하나를 빼 주세요.','err'); if(!has) c.stAppToggle(w.id,true); dockSet([...L,'w:'+w.id]); haptic(10); c.notify('메인 독에 놓았어요','ok'); }
+function sxCopy(c,w){ const u=location.origin+location.pathname+'#studio='+w.id; try{ navigator.clipboard.writeText(u).then(()=>c.notify('링크를 복사했어요','ok'),()=>c.notify(u)); }catch(e){ c.notify(u); } }
+function sxRowItems(c,w,onOpen,onRun){ const has=stAppsOf(c).includes(w.id), inD=dockGet(c).includes('w:'+w.id), own=stOwns(c,w);
+  return [{l:own?'열기':'받기 · '+stPrice(w)+' D-ot',ic:'play',f:()=>onRun(w)},{l:'앱 정보 보기',ic:'info',f:()=>onOpen(w)},{sep:1},{l:has?'바로가기에서 빼기':'바로가기에 추가',ic:has?'minus':'plus',f:()=>c.stAppToggle(w.id)},{l:inD?'독에서 빼기':'메인 독에 놓기',ic:'lgdock',f:()=>sxDock(c,w)},{l:'링크 복사',ic:'lgcopy',f:()=>sxCopy(c,w)}]; }
+
+/* 앱 한 줄: 꾹 누르면 그 줄이 떠오르며 메뉴 (GlassMenu) */
+function SxRow({c,w,S,rank,onOpen,onRun,sub,i}){ const a=stAvg(w), N=Object.keys(w.stars||{}).length; const [cx,setCx]=useState(null); const lp=lgLong(el=>setCx(el));
+  return html`<div className="sx-row" style=${{'--d':Math.min(i||0,10)*30+'ms'}} ...${lp}>
+    <button type="button" className="sx-rw tap" onClick=${()=>onOpen(w)}>${rank?html`<em className="sx-rk">${rank}</em>`:null}<${StIcon} w=${w} s=${60}/>
+      <span className="sx-rt"><b>${w.title}</b><small>${sub||(w.desc||'').split('\n')[0]||stCatL(w.cat)}</small><span className="sx-rm">${S?S.name:'스튜디오'}${N?html` · <span className="r"><${Icon} n="star" s=${10} w=${2} fill="currentColor"/>${a.toFixed(1)}</span>`:null}${S&&rdPub(S).some(x=>x.w===w.id&&x.st!=='done')?html` · <span className="rd-mk"><${Icon} n="lgroad" s=${10} w=${2.6}/>업데이트 예정</span>`:null}</span></span></button>
+    <${SxOpen} c=${c} w=${w} onRun=${onRun}/>
+    ${cx?html`<${LgCtx} el=${cx} head=${w.title} items=${sxRowItems(c,w,onOpen,onRun)} onClose=${()=>setCx(null)}/>`:null}</div>`; }
+
+/* 앱 화면 ⋯ 메뉴 (GlassDropdownMenu) */
+function SxAppMenu({c,w,S,share,fb,goDev}){ const has=stAppsOf(c).includes(w.id), inD=dockGet(c).includes('w:'+w.id); const liked=!!(w.likes||{})[c.uid];
+  return html`<${LgMenuBtn} cls="sx-ib sx-amb" aria="더 보기" head=${w.title} items=${[{l:'공유하기',ic:'share',f:share},{l:'링크 복사',ic:'lgcopy',f:()=>sxCopy(c,w)},{sep:1},
+    {l:has?'바로가기에서 빼기':'바로가기에 추가',ic:has?'minus':'plus',f:()=>c.stAppToggle(w.id)},{l:inD?'독에서 빼기':'메인 독에 놓기',ic:'lgdock',f:()=>sxDock(c,w)},{l:liked?'좋아요 취소':'좋아요',ic:'heart',f:()=>c.stLike(w)},{sep:1},
+    S?{l:S.name+' 페이지',ic:'code',sub:rdPub(S).length?'개발 로드맵 '+rdPub(S).length+'개':null,f:()=>goDev(S,{road:rdPub(S).length>0})}:null,{l:'피드백 남기기',ic:'bulb',f:fb}]}/>`; }
+
+/* 앱 · 게임 탭 맨 아래: 모든 앱을 정렬해서 (GlassSelect · Switch) */
+const SX_SORT=[{v:'rec',l:'추천순',ic:'sparkle'},{v:'hot',l:'많이 연 순',ic:'flame'},{v:'new',l:'최신순',ic:'clock'},{v:'star',l:'평점순',ic:'star'},{v:'name',l:'이름순',ic:'text'}];
+function sxSort(L,k){ const A=[...L]; if(k==='hot') return A.sort((a,b)=>(+b.plays||0)-(+a.plays||0)); if(k==='new') return A.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); if(k==='star') return A.sort((a,b)=>stAvg(b)-stAvg(a)||Object.keys(b.stars||{}).length-Object.keys(a.stars||{}).length); if(k==='name') return A.sort((a,b)=>String(a.title).localeCompare(String(b.title),'ko')); return sxRank(A); }
+function SxAllSort({c,L,SM,go,run,name}){ const [so,setSo]=useState(()=>{ try{ return localStorage.getItem('dko-sx-sort')||'rec'; }catch(e){ return 'rec'; } }); const [free,setFree]=useState(false); const [n,setN]=useState(12);
+  const R=sxSort(free?L.filter(w=>!stPrice(w)):L,so); if(L.length<2) return null;
+  return html`<section className="sx-sec sx-all"><div className="sx-allh"><h2>모든 ${name} <small>${R.length}</small></h2><${LgSelect} cls="sm" value=${so} label="정렬" options=${SX_SORT} align="end" onChange=${v=>{ setSo(v); try{ localStorage.setItem('dko-sx-sort',v); }catch(e){} }}/></div>
+    <div className="lg lg-grp sx-allf"><${LgSwitch} on=${free} set=${setFree} label="무료만 보기" sub=${L.filter(w=>stPrice(w)).length?'유료 '+L.filter(w=>stPrice(w)).length+'개를 숨겨요':'지금은 모두 무료예요'}/></div>
+    <div className="sx-list">${R.slice(0,n).map((w,i)=>html`<${SxRow} key=${w.id} c=${c} w=${w} S=${SM[w.studio]} i=${i} onOpen=${go} onRun=${run}/>`)}</div>
+    ${R.length>n?html`<button type="button" className="lg lg-btn wide tap" onClick=${()=>setN(n+12)}>더 보기 (${R.length-n})</button>`:null}</section>`; }
+
+/* ── 검색 (GlassSearch · 최근 검색 · 태그 · 거르기) ── */
+const sxRq=()=>{ try{ return JSON.parse(localStorage.getItem('dko-sx-rq')||'[]').slice(0,8); }catch(e){ return []; } };
+const sxRqAdd=q=>{ q=String(q||'').trim().slice(0,30); if(q.length<1) return; try{ localStorage.setItem('dko-sx-rq',JSON.stringify([q,...sxRq().filter(x=>x!==q)].slice(0,8))); }catch(e){} };
+function SxSearch({c,works,studios,SM,go,run,more,goDev}){ const [q,setQ]=useState(''); const inp=useRef(null); const [rq,setRq]=useState(sxRq); const [ty,setTy]=useState('all'); const [so,setSo]=useState('rel'); const [free,setFree]=useState(false); const ql=q.trim().toLowerCase();
+  const txt=w=>(w.title+' '+(w.desc||'')+' '+(w.tags||[]).join(' ')+' '+((SM[w.studio]||{}).name||'')+' '+stCatL(w.cat)).toLowerCase();
+  let hit=ql?works.filter(w=>txt(w).includes(ql)):[]; if(ty!=='all') hit=hit.filter(w=>ty==='game'?sxGame(w):!sxGame(w)); if(free) hit=hit.filter(w=>!stPrice(w));
+  hit=so==='rel'?hit.sort((a,b)=>(String(b.title).toLowerCase().startsWith(ql)?1:0)-(String(a.title).toLowerCase().startsWith(ql)?1:0)||stScore(b)-stScore(a)):sxSort(hit,so);
+  const sh=ql?studios.filter(S=>String(S.name||'').toLowerCase().includes(ql)):[];
+  const R=sxRank(works); const rec=sxPick(R.slice(0,8),3,sxDay());
+  const tags=Object.entries(works.flatMap(w=>w.tags||[]).reduce((m,t)=>(m[t]=(m[t]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);
+  const pick=t=>{ setQ(t); sxRqAdd(t); setRq(sxRq()); haptic(5); };
+  const open=k=>{ haptic(5); if(k==='apps') more('앱 인기 순위',sxRank(works.filter(w=>!sxGame(w))),true); else if(k==='games') more('게임 인기 순위',sxRank(works.filter(sxGame)),true); else if(k==='new') more('새로 나온 작품',[...works].sort((a,b)=>b.createdAt-a.createdAt)); else if(k==='pick') more('크루 픽',works.filter(w=>w.pick)); else more(stCatL(k),sxRank(works.filter(w=>w.cat===k))); };
+  useEffect(()=>{ if(!ql) return; const t=setTimeout(()=>{ if(hit.length||sh.length){ sxRqAdd(q); setRq(sxRq()); } },1400); return ()=>clearTimeout(t); },[ql]);
+  return html`<div className="sx-feed sx-srch">
+    <${LgSearch} q=${q} setQ=${setQ} inp=${inp} ph="게임, 앱, 스튜디오, 태그" act=${!!q} onSubmit=${v=>{ sxRqAdd(v); setRq(sxRq()); }}/>
+    ${ql?html`<div className="sx-res" key="r">
+        <div className="sx-flt"><${LgSelect} cls="sm" value=${ty} label="종류" icon="lgfilt" options=${[{v:'all',l:'전체'},{v:'app',l:'앱',ic:'apps'},{v:'game',l:'게임',ic:'pad'}]} onChange=${setTy}/><${LgSelect} cls="sm" value=${so} label="정렬" icon="lgsort" options=${[{v:'rel',l:'관련순',ic:'search'},...SX_SORT.slice(1)]} onChange=${setSo}/><span className="sx-fsw"><small>무료만</small><${LgSwitch} on=${free} set=${setFree}/></span></div>
+        ${sh.length?html`<div className="sx-shs">${sh.map(S=>html`<button key=${S.id} type="button" className="lg sx-shc tap" onClick=${()=>goDev(S)}><${StLogo} S=${S} s=${40}/><span><b>${S.name}</b><small>개발자 · 작품 ${works.filter(w=>w.studio===S.id).length}${rdPub(S).length?' · 로드맵 '+rdPub(S).length:''}</small></span><${Icon} n="chev" s=${14} w=${2.6}/></button>`)}</div>`:null}
+        ${hit.length?html`<div className="sx-list">${hit.map((w,i)=>html`<${SxRow} key=${w.id} c=${c} w=${w} S=${SM[w.studio]} i=${i} onOpen=${go} onRun=${run}/>`)}</div>`:!sh.length?html`<div className="sx-empty sm"><b>'${q}' 결과가 없어요</b><small>${ty!=='all'||free?'거르기를 풀어 보거나 ':''}다른 이름이나 태그로 찾아보세요</small></div>`:null}</div>`
+    :html`<div key="e">
+      ${rq.length?html`<section className="sx-sec"><div className="sx-rqh"><h2>최근 검색</h2><button type="button" className="tap" onClick=${()=>{ try{ localStorage.removeItem('dko-sx-rq'); }catch(e){} setRq([]); }}>지우기</button></div><div className="sx-rqs">${rq.map(t=>html`<button key=${t} type="button" className="lg tap" onClick=${()=>pick(t)}><${Icon} n="history" s=${13} w=${2.4}/>${t}</button>`)}</div></section>`:null}
+      ${tags.length?html`<section className="sx-sec"><${SxHead} t="많이 쓰는 태그"/><div className="sx-rqs">${tags.map(t=>html`<button key=${t} type="button" className="lg tap" onClick=${()=>pick(t)}><${Icon} n="hash" s=${13} w=${2.4}/>${t}</button>`)}</div></section>`:null}
+      ${rec.length?html`<section className="sx-sec"><${SxHead} t="추천 앱과 게임" onMore=${()=>more('추천 앱과 게임',R)}/><div className="sx-list">${rec.map((w,i)=>html`<${SxRow} key=${w.id} c=${c} w=${w} S=${SM[w.studio]} i=${i} onOpen=${go} onRun=${run}/>`)}</div></section>`:null}
+      <section className="sx-sec"><${SxHead} t="둘러보기"/><div className="sx-br">${SX_BROWSE.map(([k,l,e,C],i)=>html`<button key=${k} type="button" className="sx-brc tap" style=${{'--c1':C[0],'--c2':C[1],'--d':i*40+'ms'}} onClick=${()=>open(k)}><span className="sx-bre">${gly(e)}</span><b>${l}</b></button>`)}</div></section></div>`}</div>`; }
 
 window.__DKO={BANNERS,BrickIc,C0,CB_TIPS,CH,CW,Coin,Dia,EQ_PRICE,EQ_SHIELD,EQ_T,EQ_TC,FX,GA,GA_SET,GChips,GE_DUST,GE_EL,GE_ELS,GE_EPIC,GE_FIX,GE_RK,GE_SELL,GE_SUB,GE_UP,GR_C,GR_N,GR_T,GW,GW_HIT,GoldIc,ICONS,Icon,PX_HEROES,PfpView,PixelChar,R,RAID,STICKER,StickerTray,TS,VX_ISO,VoxelStage,WCF,WP_GOALS,WP_MAX,W_BIG,W_CAT,W_CDECO,W_CK,W_CR,W_CROP,W_DECO_MAX,W_EXP_COST,W_GOLD_RATE,W_HUB,W_LAND_MAX,W_LAND_SS_FROM,W_LM,W_LMS,W_LONG,W_LV_ROOF,W_MINE_CAP,W_MINE_RATE,W_OB,W_OB_TIME,W_PROTECT,W_SC,W_START,W_START_BRICKS,W_SW,W_SZ,W_TABS,W_TILE,W_WALK,ago,avatarOf,coinsOf,consentOpt,dayKey,diaOf,dispName,dkoAsk,eqId,eqName,eqParse,gCap,gClone,gDef,gDrop,gDurMax,gElemOf,gEquipped,gFind,gIsW,gName,gNew,gSetOf,gSlotOf,gUpMul,gearOf,haptic,heroAv,hh,html,isOnline,isStealth,isSuperM,lmC,lmDoor,lsGet,lsSet,myLiveParty,ownsHero,partyLive,raidFmt,raidList,raidMineOf,raidShieldOf,rng,rpgEqLook,rpgNeed,rpgOf,rpgStats,rr,seed,useEffect,useMemo,useRef,useState,vxDraw,wBack,wBrick,wCells,wCropOf,wCube,wDrawChar,wEase,wFmtT,wGoldOf,wHash,wLandCost,wLandSS,wName,wPlotEnd,wPlotOf,wPlotWater,wRad,wShade,wShadow,wSpeedCost,wStealCost,wStr,wSz,wTag,wTopIsl,wWeek0,wWeekScore,wXmas,wpLive,wpMine};
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${Root}/>`);

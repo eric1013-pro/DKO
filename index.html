@@ -16664,6 +16664,8 @@ html.t3-on .tabs,html.t3-on .fab33{visibility:hidden}
 .t3x-space,.t3x-space iframe,.t3x-space .t3x-ld{background:#121212}
 .t3x-space .t3x-ld b{color:#F9A8D4;text-shadow:0 0 28px rgba(236,72,153,.75)}
 .t3x-space .t3x-ld span{color:#94A3B8}
+.t3x-e3,.t3x-e3 iframe,.t3x-e3 .t3x-ld{background:#020814}
+.t3x-e3 .t3x-ld b{color:#B9DEFF;text-shadow:0 0 28px rgba(91,175,249,.75)}
 </style>
 </head>
 <body>
@@ -24764,8 +24766,7 @@ const GAME_MODES=[
   {k:'match',t:'내전',e:'CUSTOM MATCH',d:'2대2 ~ 6대6 · 팀 배정 · 일정',sec:'크루',c:['#FF5C6E','#2577E8'],ic:'swords',z:1},
   {k:'world',t:'DKO 월드',e:'ISLAND BUILDER',d:'내 섬을 짓고 키워요',sec:'놀이터',c:['#3FA8EE','#13508F'],ic:'globe'},
   {k:'town',t:'DKO 타운',e:'LIVE TOWN',d:'실시간 광장 · 에임 챌린지',sec:'놀이터',c:['#7B5CFF','#3A1E9A'],ic:'cube'},
-  {k:'store',t:'DKO STORE',e:'APP STORE',d:'크루가 만든 앱 · 게임을 찾고 바로 실행',sec:'놀이터',c:['#6C7BFF','#7A3CF0'],ic:'bag',act:1,tag:'NEW'},
-  {k:'studio',t:'DKO STUDIO',e:'FOR CREATORS',d:'작품을 올리고 피드백으로 키우는 개발자 앱',sec:'놀이터',c:['#8B7BFF','#B04CE8'],ic:'code',act:1},
+  {k:'e3',t:'E3 STORE',e:'E3 STORE · SPACE',d:'크루가 만든 앱 · 게임 · 트릭 코인 · 내 스튜디오',sec:'놀이터',c:['#5BAFF9','#0A1F44'],ic:'bag',act:1,tag:'NEW'},
   {k:'music',t:'DKO 뮤직',e:'MUSIC',d:'크루 플레이리스트 · 섞어 듣기',sec:'라이프',c:['#FF4F8B','#7A5CFF'],ic:'music',act:1},
   {k:'fin',t:'DKO Finance',e:'FINANCE',d:'TRK 주식 · 코인 · 대출 · 주주총회',sec:'라이프',c:['#FF8A3D','#C93800'],ic:'chart',act:1},
   {k:'drop',t:'D-ROP',e:'LUCKY DROP',d:'모아 둔 드롭 열기',sec:'라이프',c:['#C29BFF','#6A3FD8'],ic:'gift',act:1},
@@ -24777,7 +24778,7 @@ const GAME_MODES=[
 const getMode=()=>{ try{ return localStorage.getItem('dko-mode')||'world'; }catch(e){ return 'world'; } };
 function launchMode(c,k){ haptic(12);
   if(k==='world'){ c.setWorld(true); c.campInc&&c.campInc('world'); } else if(k==='town') c.setTown(true); else if(k==='stairs') c.setStairs(true);
-  else if(k==='rush') c.setSheet('rush'); else if(k==='studio'){ window.__stStart=null; openStudioCh(c); } else if(k==='store') openStore(c); else if(k==='music') c.setSheet('music'); else if(k==='fin') c.setSheet('fin'); else if(k==='drop'){ c.openDrop&&c.openDrop(); } else if(k==='pass') c.setPassOpen&&c.setPassOpen(true); else if(k==='match'||k==='party'||k==='duel'){ c.go('plaza'); setTimeout(()=>setCrewZ(c,k,true),120); } else if(k==='party') c.go('play','party'); else if(k==='stats') c.go('play','stats'); else if(k==='esports') c.go('play','esports'); else if(k==='tools') c.go('play','tools'); }
+  else if(k==='rush') c.setSheet('rush'); else if(k==='studio'){ window.__stStart=null; openStudioCh(c); } else if(k==='store'||k==='e3') openStore(c); else if(k==='music') c.setSheet('music'); else if(k==='fin') c.setSheet('fin'); else if(k==='drop'){ c.openDrop&&c.openDrop(); } else if(k==='pass') c.setPassOpen&&c.setPassOpen(true); else if(k==='match'||k==='party'||k==='duel'){ c.go('plaza'); setTimeout(()=>setCrewZ(c,k,true),120); } else if(k==='party') c.go('play','party'); else if(k==='stats') c.go('play','stats'); else if(k==='esports') c.go('play','esports'); else if(k==='tools') c.go('play','tools'); }
 function ModeArt({m,me}){
   if(m.k==='world') return html`<span className="gm20-art w"><${WorldThumb} me=${me}/></span>`;
   const heroes={stats:['pulse','sera'],esports:['owl','iron'],tools:['pulse','gear'],town:['pulse','nova'],stairs:['fang'],rush:['iron','sera','rook'],match:['iron','sera'],duel:['kage','fang'],party:['rook','nova','gear'],studio:['gear','pulse'],music:['nova'],fin:['owl'],drop:['pulse'],pass:['sera']}[m.k]||[];
@@ -29124,13 +29125,14 @@ const ALL_SV=[
   {k:'frank',g:'금융',t:'포브스',d:'크루 자산 랭킹',ic:'crown',c:['#FFD54A','#C98A00'],go:c=>{ lsSet('dko-fin-tab','rank'); c.setSheet('fin'); }},
   {k:'shop',g:'크루',t:'상점',d:'꾸미기 · D-iamond · D-ot 환전',ic:'bag',c:['#FFB15C','#E8420A'],go:c=>c.go('shop')},
   {k:'pass',g:'크루',t:'DKO 패스',d:'시즌 보상 · 프리미엄',ic:'star',c:['#C29BFF','#6A3FD8'],go:c=>c.setPassOpen(true)},
-  {k:'store',g:'크루',t:'THRE3RIC STORE',d:'크루가 만든 앱 · 게임',ic:'bag',c:['#7DA0CA','#052659'],go:c=>openStore(c)},
-  {k:'space',g:'크루',t:'THRE3RIC SPACE',d:'작품 올리기 · 로드맵 발표 · 피드백',ic:'code',c:['#EC4899','#1F2937'],go:c=>{ c&&c.setSheet&&c.setSheet(null); window.__spHash=''; window.dispatchEvent(new Event('dko-space')); }},
-  {k:'studio',g:'크루',t:'DKO STUDIO',d:'작품 올리고 관리하는 개발자 앱',ic:'code',c:['#8B7BFF','#B04CE8'],go:c=>{ window.__stStart=null; openStudioCh(c); }},
+  {k:'e3',g:'크루',t:'E3 STORE',d:'크루가 만든 앱 · 게임 · 트릭 코인 · SPACE',ic:'bag',c:['#5BAFF9','#0A1F44'],go:c=>openStore(c)},
+  {k:'store',g:'이전 버전',t:'THRE3RIC STORE (이전)',d:'예전 스토어 · 그대로 남겨 둔 버전',ic:'bag',c:['#7DA0CA','#052659'],go:c=>{ c&&c.setSheet&&c.setSheet(null); window.dispatchEvent(new Event('dko-store')); }},
+  {k:'space',g:'이전 버전',t:'THRE3RIC SPACE (이전)',d:'예전 스페이스 · 그대로 남겨 둔 버전',ic:'code',c:['#EC4899','#1F2937'],go:c=>{ c&&c.setSheet&&c.setSheet(null); window.__spHash=''; window.dispatchEvent(new Event('dko-space')); }},
+  {k:'studio',g:'이전 버전',t:'DKO STUDIO (이전)',d:'예전 개발자 앱 · 그대로 남겨 둔 버전',ic:'code',c:['#8B7BFF','#B04CE8'],go:c=>{ c&&c.setSheet&&c.setSheet(null); window.__stStart=null; window.dispatchEvent(new Event('dko-studio')); }},
   {k:'ads',g:'크루',t:'THRE3RIC ADs',d:'크루 피드에 광고 걸기',ic:'mega',c:['#FF7AB8','#C2246F'],go:c=>c.setSheet('ads')},
   {k:'help',g:'크루',t:'도움말',d:'기능 안내 · 자주 묻는 질문',ic:'help',c:['#9AA6BC','#4A5468'],go:c=>c.setSheet('help')},
   {k:'settings',g:'크루',t:'설정',d:'알림 · 화면 · 개인정보',ic:'gear',c:['#8E95A6','#3A4050'],go:c=>c.setSheet('settings')}];
-const ALL_DEF=['world','party','store','fstock','tools','esports','shop','pass'];
+const ALL_DEF=['world','party','e3','fstock','tools','esports','shop','pass'];
 function AllHub({c}){ const [q,setQ]=useState(''); const [so,setSo]=useState(false); const [rec,setRec]=useState(()=>{ try{ return JSON.parse(lsGet('dko-all-recent','[]'))||[]; }catch(e){ return []; } });
   const open=s=>{ haptic(8); const L=[s.k,...rec.filter(k=>k!==s.k)].slice(0,8); setRec(L); lsSet('dko-all-recent',JSON.stringify(L)); s.go(c); };
   /* 최근 서비스: 스튜디오 앱('w:작품id')도 함께 보여요 */
@@ -29152,7 +29154,7 @@ function AllHub({c}){ const [q,setQ]=useState(''); const [so,setSo]=useState(fal
     <section className="al98-card"><div className="al98-ct">최근 서비스</div><div className="al98-g">${recent.map(s=>html`<button key=${s.k} type="button" className="al98-gi tap" onClick=${()=>open(s)}><span className=${'al98-gt'+(s.img?' img':'')} style=${{'--c1':s.c[0],'--c2':s.c[1]}}>${s.img?html`<img src=${s.img} alt=""/>`:s.e?html`<b className="al97-e">${gly(s.e)}</b>`:html`<${Icon} n=${s.ic} s=${24} w=${2.2}/>`}${badge[s.k]?html`<i className="al98-bd">${badge[s.k]}</i>`:null}</span><small>${s.t}</small></button>`)}</div></section>
     <section className="al98-card al98-rec"><div className="al98-ct">이런 건 어때요<small>들어올 때마다 새로 골라요</small></div>
       ${recP.map(x=>x.k==='stock'?html`<${React.Fragment} key="stock"><button type="button" className="al98-rc tap" onClick=${()=>open(ALL_SV.find(s=>s.k==='fstock'))}><span className="al98-rl t3lg"><img src=${STUDIO_LOGO} alt="THRE3RIC"/></span><span className="al98-rt"><b>트릭 스튜디오 주식</b><small>${px.toFixed(2)} D-ot · <em className=${ch>=0?'up':'dn'}>${fpct(ch)}</em></small></span><${FinSpark} h=${S.hist} w=${70} hgt=${28}/><span className="al98-rb">보기</span></button><//>`:x.k==='app'?html`<button key=${'w'+x.w.id} type="button" className="al98-rc tap" onClick=${()=>{ window.__stStart={w:x.w.id}; window.dispatchEvent(new Event('dko-store')); }}><span className="al98-rl"><${StIcon} w=${x.w} s=${40}/></span><span className="al98-rt"><b>${x.w.title}</b><small>DKO STORE · ${(x.w.desc||'').split('\n')[0].slice(0,22)||stCatL(x.w.cat)}</small></span><span className="al98-rb">보기</span></button>`:html`<${React.Fragment} key=${x.s.k}>${Row(x.s)}<//>`)}</section>
-    ${['플레이','정보','금융','크루'].map(g=>html`<section key=${g} className="al98-card"><div className="al98-ct">${g==='금융'?'금융 서비스':g}${g==='금융'?html`<small>D-ot 가상 투자 · 현금과 무관</small>`:null}</div>${ALL_SV.filter(s=>s.g===g).map(Row)}</section>`)}
+    ${['플레이','정보','금융','크루','이전 버전'].map(g=>html`<section key=${g} className="al98-card"><div className="al98-ct">${g==='금융'?'금융 서비스':g}${g==='금융'?html`<small>D-ot 가상 투자 · 현금과 무관</small>`:null}</div>${ALL_SV.filter(s=>s.g===g).map(Row)}</section>`)}
     <div className="al98-ct" style=${{padding:'4px 4px 0'}}>음악</div><${MusicCard} c=${c}/><//>`}
   </div>`; }
 /* ═════════ v29.9 DKO 월드 파티 (앱 파티와 별개): 월드 안에서 모이고 같이 출정해요 ═════════ */
@@ -29546,8 +29548,9 @@ function StudioLink({c}){ useEffect(()=>{ if(!c.ready) return; const m=String(lo
 
 /* 스튜디오 채널(커뮤니티 > DKO 스튜디오)로 가요 */
 /* v30.0 스튜디오는 커뮤니티에서 빠져 바로가기 · 독 · 전체 탭으로만 여는 독립 화면이에요 */
-const openStudioCh=c=>{ c&&c.setSheet&&c.setSheet(null); const s=window.__stStart; window.dispatchEvent(new Event(s&&(s.w||s.s)?'dko-store':'dko-studio')); };
-const openStore=c=>{ c&&c.setSheet&&c.setSheet(null); window.dispatchEvent(new Event('dko-store')); };
+/* v31.5 작품 · 스튜디오 · 스토어는 모두 새 E3 STORE로 열어요 (예전 스토어 · 스튜디오는 [전체]의 '이전 버전'에서만) */
+const openStudioCh=c=>{ c&&c.setSheet&&c.setSheet(null); window.dispatchEvent(new Event('dko-e3')); };
+const openStore=c=>{ c&&c.setSheet&&c.setSheet(null); window.dispatchEvent(new Event('dko-e3')); };
 
 /* ═════════ v29.9.5 (앱) ═════════
    이벤트 전체 보기 · 파티 끝나고 서로 추천 · 피날레 버전 화면 */
@@ -29587,7 +29590,9 @@ function PartyEndorse({c}){ const [P,setP]=useState(null); const [sel,setSel]=us
 ICONS.apps='M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z';
 ICONS.minus='M5 12h14';
 ICONS.grip='M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01';
-const DOCK_MAX=5, DOCK_DEF=['world','party','match','store','music'];
+const DOCK_MAX=5, DOCK_DEF=['world','party','match','e3','music'];
+/* v31.5 독 · 바로가기의 예전 스토어 · 스튜디오 → 새 E3 STORE로 한 번 옮겨요 (예전 것은 [전체]에서만 열 수 있어요) */
+try{ if(!localStorage.getItem('dko-dock-e3')){ const L=JSON.parse(localStorage.getItem('dko-dock')||'null'); if(Array.isArray(L)){ const M=L.map(k=>k==='store'||k==='studio'||k==='space'?'e3':k).filter((k,i,a)=>a.indexOf(k)===i); localStorage.setItem('dko-dock',JSON.stringify(M)); } localStorage.setItem('dko-dock-e3','1'); } }catch(e){}
 /* v30.2 독의 스튜디오 → DKO STORE로 한 번 옮겨요 (작품 찾기 · 실행이 스토어로 갔어요) */
 try{ if(!localStorage.getItem('dko-dock-store')){ const L=JSON.parse(localStorage.getItem('dko-dock')||'null'); if(Array.isArray(L)&&L.includes('studio')&&!L.includes('store')) localStorage.setItem('dko-dock',JSON.stringify(L.map(k=>k==='studio'?'store':k))); localStorage.setItem('dko-dock-store','1'); } }catch(e){}
 const lsJ=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return Array.isArray(v)?v:d; }catch(e){ return d; } };
@@ -31235,7 +31240,8 @@ const AI_FEATS=[
   {k:'party',n:'파티',w:'파티 모집 같이 할 사람 팟',d:'플레이 아래에서 파티를 찾고 열어요',go:c=>{ c.go('plaza'); setTimeout(()=>{ const e=document.querySelector('.pt77,.ph25-modes,.pl77'); e&&e.scrollIntoView({behavior:'smooth',block:'center'}); },500); }},
   {k:'duel',n:'1대1',w:'1대1 일대일 도전장 듀얼',d:'크루에게 1대1 도전장을 보내요',go:c=>c.go('plaza')},
   {k:'match',n:'내전',w:'내전 팀 배정 경기 시리즈',d:'내전 일정 · 팀 나누기',go:c=>c.go('play','events')},
-  {k:'store',n:'THRE3RIC STORE',w:'스토어 앱 게임 다운 받기 앱스토어 트릭 스토어',d:'크루가 만든 앱과 게임',go:()=>window.dispatchEvent(new Event('dko-store'))},
+  {k:'e3',n:'E3 STORE',w:'이쓰리 e3 스토어 스페이스 앱 게임 다운 받기 앱스토어 트릭 코인 스튜디오 작품 올리기',d:'크루가 만든 앱과 게임 · 내 스튜디오',go:()=>window.dispatchEvent(new Event('dko-e3'))},
+  {k:'store',n:'THRE3RIC STORE (이전)',w:'예전 스토어 이전 버전',d:'예전 스토어 · 그대로 남겨 둔 버전',go:()=>window.dispatchEvent(new Event('dko-store'))},
   {k:'space',n:'THRE3RIC SPACE',w:'스페이스 스튜디오 개발 업로드 내 작품 만들기 로드맵 발표 트릭 스페이스',d:'작품을 올리고 로드맵을 발표해요',go:()=>window.dispatchEvent(new Event('dko-space'))},
   {k:'studio',n:'DKO STUDIO',w:'스튜디오 개발 업로드 내 작품 만들기',d:'작품을 만들고 올려요',go:()=>window.dispatchEvent(new Event('dko-studio'))},
   {k:'world',n:'DKO 월드',w:'월드 섬 텃밭 건물 약탈',d:'내 섬을 꾸미고 키워요',go:c=>c.setWorld(true)},
@@ -31842,19 +31848,23 @@ function sxSort(L,k){ const A=[...L]; if(k==='hot') return A.sort((a,b)=>(+b.pla
    - 한 번 열면 창을 살려 둬서, 다음부터는 바로 열려요 */
 const T3_APPS={
   store:{src:'./store/index.html',ev:'dko-store',name:'THRE3RIC STORE',hash:()=>{ const s=window.__stStart; window.__stStart=null; return !s?'':s.w?'#/app/'+s.w:s.s?'#/studio/'+s.s:''; }},
-  space:{src:'./space/index.html',ev:'dko-space',name:'THRE3RIC SPACE',hash:()=>{ const h=window.__spHash||''; window.__spHash=null; return h; }}};
+  space:{src:'./space/index.html',ev:'dko-space',name:'THRE3RIC SPACE',hash:()=>{ const h=window.__spHash||''; window.__spHash=null; return h; }},
+  /* v31.5 새 E3 STORE (STORE + SPACE 한 앱) · 저장소 thre3ric-store의 GitHub Pages 주소 */
+  e3:{src:'https://eric1013-pro.github.io/thre3ric-store/index.html',ev:'dko-e3',name:'E3 STORE',hash:()=>{ const s=window.__stStart; window.__stStart=null; return !s?'':s.w?'#/app/'+s.w:s.s?'#/studio/'+s.s:''; }}};
+/* 창 주소의 출처: 다른 주소(github.io ↔ web.app)에서 열려도 말이 오가게 그 출처로 보내요 */
+const t3FrameOrigin=k=>{ try{ return new URL((window.__t3Src&&window.__t3Src[k])||T3_APPS[k].src,location.href).origin; }catch(e){ return t3Origin(); } };
 function t3Insets(){ try{ const p=document.createElement('div'); p.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.appendChild(p); const cs=getComputedStyle(p); const r=[Math.round(parseFloat(cs.paddingTop)||0),Math.round(parseFloat(cs.paddingBottom)||0)]; p.remove(); return r; }catch(e){ return [0,0]; } }
 const t3Origin=()=>location.origin==='null'?'*':location.origin;
-const reply=(e,d)=>{ try{ e.source.postMessage(d,t3Origin()); }catch(err){} };
-function StoreHost({c}){ return html`<${T3Frame} c=${c} k="store"/><${T3Frame} c=${c} k="space"/>`; }
+const reply=(e,d)=>{ try{ e.source.postMessage(d,e.origin&&e.origin!=='null'?e.origin:t3Origin()); }catch(err){} };
+function StoreHost({c}){ return html`<${T3Frame} c=${c} k="store"/><${T3Frame} c=${c} k="space"/><${T3Frame} c=${c} k="e3"/>`; }
 function T3Frame({c,k}){ const A=T3_APPS[k]; const [made,setMade]=useState(false); const [o,setO]=useState(false); const [ready,setReady]=useState(false); const [src,setSrc]=useState('');
   const box=useRef(null); const fr=useRef(null); const oRef=useRef(false); oRef.current=o;
-  const go=h=>{ const w=fr.current&&fr.current.contentWindow; if(w&&h) try{ w.postMessage({t3:'go',hash:h},t3Origin()); }catch(e){} };
+  const go=h=>{ const w=fr.current&&fr.current.contentWindow; if(w&&h) try{ w.postMessage({t3:'go',hash:h},t3FrameOrigin(k)); }catch(e){} };
   const slide=(x,anim)=>{ const el=box.current; if(!el) return; el.style.transition=anim?'transform .42s cubic-bezier(.32,.72,0,1)':'none'; el.style.transform=x==null?'':'translate3d('+x+'px,0,0)'; };
   const close=()=>{ if(!oRef.current) return; haptic(6); slide(window.innerWidth,true); setTimeout(()=>{ setO(false); slide(null,false); },420); };
   const closeThen=f=>{ close(); setTimeout(f,440); };
   useEffect(()=>{ const f=()=>{ const h=A.hash();
-      if(!made){ const [t,b]=t3Insets(); const base=(window.__t3Src&&window.__t3Src[k])||A.src; setSrc(base+(base.indexOf('?')<0?'?':'&')+'embed=dko&sat='+t+'&sab='+b+h); setMade(true); }
+      if(!made){ const [t,b]=t3Insets(); const base=(window.__t3Src&&window.__t3Src[k])||A.src; setSrc(base+(base.indexOf('?')<0?'?':'&')+'embed=dko&po='+encodeURIComponent(location.origin)+'&sat='+t+'&sab='+b+h); setMade(true); }
       else if(h) go(h);
       setO(true); haptic(8); };
     window.addEventListener(A.ev,f); return ()=>window.removeEventListener(A.ev,f); },[made]);
@@ -31865,7 +31875,7 @@ function T3Frame({c,k}){ const A=T3_APPS[k]; const [made,setMade]=useState(false
       if(m.t3==='ready') setReady(true);
       else if(m.t3==='close') close();
       else if(m.t3==='drag') slide(Math.max(0,+m.x||0),!!m.anim);
-      else if(m.t3==='studio') closeThen(()=>window.dispatchEvent(new Event('dko-studio')));
+      else if(m.t3==='studio') closeThen(()=>window.dispatchEvent(new Event(k==='e3'?'dko-e3':'dko-studio')));
       else if(m.t3==='space'){ window.__spHash=String(m.hash||''); closeThen(()=>window.dispatchEvent(new Event('dko-space'))); }
       else if(m.t3==='store'){ const mm=String(m.hash||'').match(/#\/(app|studio)\/([\w-]+)/); window.__stStart=mm?(mm[1]==='app'?{w:mm[2]}:{s:mm[2]}):null; closeThen(()=>window.dispatchEvent(new Event('dko-store'))); }
       else if(m.t3==='mode'&&typeof m.k==='string') closeThen(()=>{ try{ launchMode(c,m.k); }catch(err){} });

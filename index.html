@@ -31849,8 +31849,8 @@ function sxSort(L,k){ const A=[...L]; if(k==='hot') return A.sort((a,b)=>(+b.pla
 const T3_APPS={
   store:{src:'./store/index.html',ev:'dko-store',name:'THRE3RIC STORE',hash:()=>{ const s=window.__stStart; window.__stStart=null; return !s?'':s.w?'#/app/'+s.w:s.s?'#/studio/'+s.s:''; }},
   space:{src:'./space/index.html',ev:'dko-space',name:'THRE3RIC SPACE',hash:()=>{ const h=window.__spHash||''; window.__spHash=null; return h; }},
-  /* v31.5 새 E3 STORE (STORE + SPACE 한 앱) · 저장소 thre3ric-store의 GitHub Pages 주소 */
-  e3:{src:'https://eric1013-pro.github.io/thre3ric-store/index.html',ev:'dko-e3',name:'E3 STORE',hash:()=>{ const s=window.__stStart; window.__stStart=null; return !s?'':s.w?'#/app/'+s.w:s.s?'#/studio/'+s.s:''; }}};
+  /* v31.5 새 E3 STORE (STORE + SPACE 한 앱) · 지금 운영 주소: thre3ric-space- 저장소의 GitHub Pages (?store로 STORE에서 시작) */
+  e3:{src:'https://eric1013-pro.github.io/thre3ric-space-/index.html?store',ev:'dko-e3',name:'E3 STORE',hash:()=>{ const s=window.__stStart; window.__stStart=null; return !s?'':s.w?'#/app/'+s.w:s.s?'#/studio/'+s.s:''; }}};
 /* 창 주소의 출처: 다른 주소(github.io ↔ web.app)에서 열려도 말이 오가게 그 출처로 보내요 */
 const t3FrameOrigin=k=>{ try{ return new URL((window.__t3Src&&window.__t3Src[k])||T3_APPS[k].src,location.href).origin; }catch(e){ return t3Origin(); } };
 function t3Insets(){ try{ const p=document.createElement('div'); p.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.appendChild(p); const cs=getComputedStyle(p); const r=[Math.round(parseFloat(cs.paddingTop)||0),Math.round(parseFloat(cs.paddingBottom)||0)]; p.remove(); return r; }catch(e){ return [0,0]; } }

@@ -22,7 +22,7 @@ export default function Shop() {
           <span className="relative flex items-center justify-between"><small className="text-[11.5px] font-black tracking-[0.14em] text-white/70">THRE3RIC WALLET</small><Ic n="chevR" s={18} className="text-white/70" /></span>
           <span className="relative mt-3 grid grid-cols-3 gap-2">
             {([[<Coin size={18} />, 'COIN', tcOf(me)], [<Dot size={18} />, 'D-ot', dot], [<DiaGem size={18} />, 'D-iamond', dia]] as const).map(([g, l, v], i) => (
-              <span key={i} className="rounded-[14px] bg-white/10 px-3 py-2.5"><small className="flex items-center gap-1 text-[11px] font-extrabold text-white/70">{g}{l}</small><b className="mt-0.5 block text-[19px] font-black tabular-nums text-white">{(v as number).toLocaleString()}</b></span>))}
+              <span key={i} className="rounded-[14px] bg-white/10 px-3 py-2.5"><small className="flex items-center gap-1 whitespace-nowrap text-[10.5px] font-extrabold text-white/70">{g}{l}</small><b className="mt-0.5 block text-[19px] font-black tabular-nums text-white">{(v as number).toLocaleString()}</b></span>))}
           </span>
         </button>
       </div>

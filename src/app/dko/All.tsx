@@ -44,9 +44,9 @@ export default function All() {
         { ic: 'music', c: '#A98BFF', t: '음악', s: '크루 플레이리스트', go: soon('음악', 'music', '같이 듣는 크루 플레이리스트') },
       ]} />
       <Group t="금융" items={[
-        { ic: 'chart', c: '#F0607E', t: '주식', s: '국내 · 미국 모의 투자', go: soon('주식', 'chart', '모의 투자 · 수익 랭킹') },
-        { ic: 'bank', c: '#4FD19C', t: '은행 · 대출', s: 'D-ot 예금 · 이자', go: soon('은행 · 대출', 'bank', 'D-ot 예금 · 이자 · 대출') },
-        { ic: 'coin', c: '#F2A33A', t: '코인 시장', s: '크루가 만든 코인', go: soon('코인 시장', 'coin', '크루가 만든 코인을 사고팔아요') },
+        { ic: 'chart', c: '#F0607E', t: '주식 TRK', s: 'THRE3RIC 주식 · 자동 시장', go: () => nav.push({ k: 'fin' }) },
+        { ic: 'bank', c: '#4FD19C', t: '은행', s: 'D-ot 예금 · 만기 이자', go: () => nav.push({ k: 'fin' }) },
+        { ic: 'coin', c: '#F2A33A', t: '코인 시장', s: '크루가 만든 코인', go: () => nav.push({ k: 'fin' }) },
         { ic: 'megaphone', c: '#5B8CFF', t: '광고', s: '배너로 홍보하기', go: soon('광고', 'megaphone', '내 작품 · 이벤트를 배너로 알려요') },
       ]} />
       <Group t="DKO" items={[

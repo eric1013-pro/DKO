@@ -637,3 +637,5 @@ input[type=range].rng::-moz-range-thumb { width: 26px; height: 26px; border: 0; 
 .duel-hero { background: linear-gradient(145deg, #C8143E -20%, #3A1530 40%, #0B132B); box-shadow: 0 24px 44px -26px #C8143E, inset 0 0 0 1px rgba(255,255,255,.1); isolation: isolate; }
 .es-hero { background: linear-gradient(145deg, var(--t1) -20%, color-mix(in oklab, var(--t2) 70%, #0B132B) 55%, #0B132B); box-shadow: 0 24px 44px -26px var(--t1), inset 0 0 0 1px rgba(255,255,255,.1); isolation: isolate; }
 .todo-row { background: linear-gradient(135deg, color-mix(in oklab, var(--c-acc) 13%, var(--c-card)), var(--c-card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-acc) 28%, transparent); }
+.fin-hero { background: linear-gradient(145deg, #13804A -20%, #12324A 45%, #0B132B); box-shadow: 0 24px 44px -26px #13804A, inset 0 0 0 1px rgba(255,255,255,.1); isolation: isolate; }
+.coin-logo { background: linear-gradient(150deg, hsl(var(--h) 70% 55%), hsl(calc(var(--h) + 40) 70% 30%)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }

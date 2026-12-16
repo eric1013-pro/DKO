@@ -9,6 +9,8 @@ import { day, price, tcOf, rwOf, cfgOf, OFF_STUDIO, OFF_WORKS, type T3Cfg, type 
 import { demoSeed, DEMO_ME } from './demo'
 import { msgNow, seeMsg, type CPost, type Msg, type Room } from './dko'
 import { PRED_BP, PRED_PT, duelPeriod, mLocked } from './play'
+import { FIN, ammBuy, ammFor, ammSell, finAct, finMe, finStock, finVip, pushHist } from './fin'
+import { isOnline } from './dko'
 import { MEGA_SECS, PASS_PRICE, PASS_TRACK, SEASON0, applyRw, dropCnt, passOf, rollDrop, tierOf, DROP_KINDS, DROP_PITY, DROP_TAPS, type Season, type Rw } from './shop'
 
 export type World = 'dko' | 'store' | 'space'
@@ -43,12 +45,15 @@ export type State = {
   season: Season
   duels: any[]
   esm: any[]
+  fin: any[]
+  fincoins: any[]
+  finnews: any[]
   dkoReady: boolean
 }
 // 시작 세계: 처음엔 언제나 DKO. ?store · #/app/ · #/t3pay 는 STORE, ?space · #/space/… 는 SPACE로 열어요
 const startWorld = (): World => { try { const p = location.pathname, q = location.search, h = location.hash; if (/[?&]store\b/.test(q) || h.startsWith('#/app/') || h.startsWith('#/t3pay')) return 'store'; if (/\/space(\/|$)/.test(p) || /[?&]space\b/.test(q) || /^#\/space\//.test(h)) return 'space'; return 'dko' } catch { return 'dko' } }
 const ls = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
-let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dOrders: [], season: SEASON0, duels: [], esm: [], dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
+let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dOrders: [], season: SEASON0, duels: [], esm: [], fin: [], fincoins: [], finnews: [], dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
 const L = new Set<() => void>()
 const set = (p: Partial<State>) => { S = { ...S, ...p }; L.forEach(f => f()) }
 export const getState = () => S
@@ -101,6 +106,9 @@ function start(m: Member) {
   offs.push(B!.subRecent('events', 'createdAt', 60, r => set({ events: r })))
   offs.push(B!.subRecent('duels', 'createdAt', 300, r => set({ duels: r.reverse() })))
   offs.push(B!.subRecent('esmatches', 'createdAt', 80, r => set({ esm: r })))
+  offs.push(B!.sub('fin', r => set({ fin: r })))
+  offs.push(B!.sub('fincoins', r => set({ fincoins: r })))
+  offs.push(B!.subRecent('finnews', 't', 40, r => set({ finnews: r.reverse() })))
   offs.push(B!.subDoc('config', 'season', d => set({ season: d && d.id && d.end ? { id: d.id, name: d.name || d.id, title: d.title || '', end: +d.end } : SEASON0 })))
   offs.push(B!.subWhere('notifs', 'to', m.id, r => set({ notifs: r.filter((n: any) => n.kind === 't3').sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40) })))
 }
@@ -456,6 +464,64 @@ export const dko = {
   async pickTeam(id: string) { await meMut(() => ({ team: id, teamAt: Date.now() })); toast('응원을 시작했어요!', 'ok') },
   async addMatch(d: { a: string; b: string; stage: string; bo: number; at: number }) { try { await B!.add('esmatches', { ...d, status: 'open', preds: {}, by: S.uid, createdAt: Date.now() }); toast('경기를 등록했어요', 'ok') } catch { toast('등록하지 못했어요.', 'err') } },
   async setResult(x: any, sa: number, sb: number) { if (sa === sb) { toast('비길 수 없어요.', 'err'); return } try { await B!.update('esmatches', x.id, { status: 'done', sa, sb, winner: sa > sb ? 'a' : 'b', doneAt: Date.now() }); toast('결과를 확정했어요', 'ok') } catch { toast('처리하지 못했어요.', 'err') } },
+  /* ── 금융: 주식 TRK · 크루 코인 · 예금 ── */
+  finAct() { return finAct(S.cposts, S.msgs, Object.values(S.members).filter(m => isOnline(m as any)).length) },
+  async trade(side: 'buy' | 'sell', n: number) {
+    n = Math.floor(n); if (!(n > 0)) return false
+    if (!S.fin.some(x => x.id === 'trk')) { try { await B!.set('fin', 'trk', { pool: { s: FIN.PS, r: FIN.PR }, issued: FIN.SH, devSh: FIN.DEV0, hist: [{ t: Date.now(), p: FIN.PR / FIN.PS }] }) } catch { } }
+    const St = finStock(S.fin), act = dko.finAct(), m: any = S.me, F = finMe(m), fee = finVip(m) ? 0 : FIN.FEE, nick = m.nick
+    if (side === 'buy') {
+      const raw = ammBuy(St.pool, n); if (!isFinite(raw)) { toast('풀에 남은 주식보다 많이 살 수 없어요.', 'err'); return false }
+      const cost = Math.ceil(raw * act * (1 + fee)); if ((m.coins || 0) < cost) { toast('D-ot이 모자라요.', 'err'); return false }
+      const ok = await meMut((cur: any) => { const f = finMe(cur); return { coins: (cur.coins || 0) - cost, fin: { ...(cur.fin || {}), sh: f.sh + n, cost: f.cost + cost, since: f.sh > 0 ? ((cur.fin || {}).since || Date.now()) : Date.now() } } }); if (!ok) return false
+      const P = { s: St.pool.s - n, r: St.pool.r + raw }
+      await B!.bump('fin', 'trk', { 'pool.s': -n, 'pool.r': raw, cash: Math.max(0, cost - raw) }, { hist: pushHist(St.hist, P.r / P.s) }).catch(() => {})
+      if (cost >= FIN.BIG) B!.add('finnews', { t: Date.now(), x: '📈 ' + nick + ' 님이 TRK ' + n.toLocaleString() + '주 대량 매수 (' + cost.toLocaleString() + ' D-ot)', kind: 'big', by: S.uid }).catch(() => {})
+      vib([8, 30, 12]); toast('TRK ' + n + '주를 샀어요 · ' + cost.toLocaleString() + ' D-ot', 'ok'); return true
+    }
+    if (n > F.sh) { toast('가진 주식보다 많이 팔 수 없어요.', 'err'); return false }
+    const raw = ammSell(St.pool, n), get = Math.floor(raw * act * (1 - fee))
+    const ok = await meMut((cur: any) => { const f = finMe(cur), left = f.sh - n; return { coins: (cur.coins || 0) + get, fin: { ...(cur.fin || {}), sh: left, cost: left > 0 ? Math.round(f.cost * left / f.sh) : 0 } } }); if (!ok) return false
+    const P = { s: St.pool.s + n, r: St.pool.r - raw }
+    await B!.bump('fin', 'trk', { 'pool.s': n, 'pool.r': -raw, cash: Math.max(0, raw * act - get) }, { hist: pushHist(St.hist, P.r / P.s) }).catch(() => {})
+    vib([8, 30, 12]); toast('TRK ' + n + '주를 팔았어요 · +' + get.toLocaleString() + ' D-ot', 'ok'); return true
+  },
+  async coinNew(f: { sym: string; name: string; type: 'btc' | 'doge'; perk?: string }) {
+    const m: any = S.me; if ((m.coins || 0) < FIN.COIN_FEE) { toast('발행 수수료 ' + FIN.COIN_FEE + ' D-ot이 필요해요.', 'err'); return null }
+    const sym = String(f.sym || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); if (sym.length < 2) { toast('기호는 영문 · 숫자 2~5자예요.', 'err'); return null }
+    if (S.fincoins.some(k => k.sym === sym) || sym === 'TRK') { toast('이미 있는 기호예요.', 'err'); return null }
+    if (S.fincoins.filter(k => k.by === S.uid).length >= 2) { toast('한 사람당 코인은 2개까지 만들 수 있어요.', 'err'); return null }
+    const btc = f.type === 'btc', sup = btc ? 21000 : 1000000, mine = Math.round(sup * (btc ? .1 : .05)), now = Date.now()
+    const doc = { sym, name: String(f.name || sym).slice(0, 16), by: S.uid, nick: m.nick, type: btc ? 'btc' : 'doge', cap: btc ? sup : 0, supply: sup, pool: { s: sup - mine, r: FIN.COIN_FEE }, perk: String(f.perk || '').slice(0, 60), perkN: 0, createdAt: now, lastMint: now, hist: [{ t: now, p: FIN.COIN_FEE / (sup - mine) }] }
+    if (!await meMut((cur: any) => ({ coins: (cur.coins || 0) - FIN.COIN_FEE }))) return null
+    try { const id = await B!.add('fincoins', doc); await meMut((cur: any) => ({ fin: { ...(cur.fin || {}), coins: { ...finMe(cur).coins, [id]: { n: mine, cost: 0 } } } })); B!.add('finnews', { t: now, x: '🪙 새 코인 상장 · ' + doc.name + ' (' + sym + ')', kind: 'list', by: S.uid }).catch(() => {}); toast(sym + ' 코인을 발행했어요!', 'gold'); return id } catch { toast('발행하지 못했어요.', 'err'); return null }
+  },
+  async coinTrade(id: string, side: 'buy' | 'sell', amt: number) {
+    const k = S.fincoins.find(x => x.id === id); if (!k) return false; const m: any = S.me, F = finMe(m), fee = finVip(m) ? 0 : FIN.FEE; amt = Math.floor(amt); if (!(amt > 0)) return false
+    if (side === 'buy') {
+      const n = ammFor(k.pool, Math.floor(amt / (1 + fee))); if (n < 1) { toast('금액이 너무 적어요.', 'err'); return false } if ((m.coins || 0) < amt) { toast('D-ot이 모자라요.', 'err'); return false }
+      const raw = ammBuy(k.pool, n), pay = Math.ceil(raw * (1 + fee))
+      if (!await meMut((cur: any) => { const f = finMe(cur), h = f.coins[id] || { n: 0, cost: 0 }; return { coins: (cur.coins || 0) - pay, fin: { ...(cur.fin || {}), coins: { ...f.coins, [id]: { n: (+h.n || 0) + n, cost: (+h.cost || 0) + pay } } } } })) return false
+      await B!.bump('fincoins', id, { 'pool.s': -n, 'pool.r': raw }, { hist: pushHist(k.hist, (k.pool.r + raw) / (k.pool.s - n)) }).catch(() => {}); vib([8, 30, 12]); toast(k.sym + ' ' + n.toLocaleString() + '개를 샀어요', 'ok'); return true
+    }
+    const h = F.coins[id] || { n: 0 }; if (amt > (+h.n || 0)) { toast('가진 수량보다 많이 팔 수 없어요.', 'err'); return false }
+    const raw = ammSell(k.pool, amt), get = Math.floor(raw * (1 - fee))
+    if (!await meMut((cur: any) => { const f = finMe(cur), hh = f.coins[id] || { n: 0, cost: 0 }, left = (+hh.n || 0) - amt, C = { ...f.coins }; if (left > 0) C[id] = { n: left, cost: Math.round((+hh.cost || 0) * left / (+hh.n || 1)) }; else delete C[id]; return { coins: (cur.coins || 0) + get, fin: { ...(cur.fin || {}), coins: C } } })) return false
+    await B!.bump('fincoins', id, { 'pool.s': amt, 'pool.r': -raw }, { hist: pushHist(k.hist, (k.pool.r - raw) / (k.pool.s + amt)) }).catch(() => {}); vib([8, 30, 12]); toast(k.sym + ' ' + amt.toLocaleString() + '개를 팔았어요 · +' + get + ' D-ot', 'ok'); return true
+  },
+  async coinMint(id: string) {
+    const k = S.fincoins.find(x => x.id === id); if (!k || k.by !== S.uid || k.type !== 'doge') return; if (Date.now() - (k.lastMint || 0) < 20 * 3600000) { toast('하루에 한 번 발행할 수 있어요.', 'err'); return }
+    const n = Math.round((k.supply || 1e6) * .02); await B!.update('fincoins', id, { supply: (k.supply || 0) + n, lastMint: Date.now() }); await meMut((cur: any) => { const f = finMe(cur), h = f.coins[id] || { n: 0, cost: 0 }; return { fin: { ...(cur.fin || {}), coins: { ...f.coins, [id]: { n: (+h.n || 0) + n, cost: +h.cost || 0 } } } } }); toast('오늘 발행분 ' + n.toLocaleString() + ' ' + k.sym + '를 받았어요', 'ok')
+  },
+  async deposit(amt: number, plan: number) {
+    const P = FIN.DEP[plan], m: any = S.me, F = finMe(m); amt = Math.floor(amt)
+    if (!P || amt < FIN.DEP_MIN) { toast('최소 ' + FIN.DEP_MIN + ' D-ot부터 맡길 수 있어요.', 'err'); return } if (F.dep.length >= FIN.DEP_MAX) { toast('예금은 동시에 ' + FIN.DEP_MAX + '개까지예요.', 'err'); return } if ((m.coins || 0) < amt) { toast('D-ot이 모자라요.', 'err'); return }
+    if (await meMut((cur: any) => { const f = finMe(cur); return { coins: (cur.coins || 0) - amt, fin: { ...(cur.fin || {}), dep: [...f.dep, { id: Date.now().toString(36), amt, d: P.d, r: P.r, at: Date.now() }] } } })) { vib([8, 30, 12]); toast(P.n + ' ' + amt.toLocaleString() + ' D-ot을 맡겼어요', 'ok') }
+  },
+  async withdraw(id: string) {
+    const d = finMe(S.me).dep.find(x => x.id === id); if (!d) return; const due = d.at + d.d * 86400000, got = Date.now() >= due ? Math.floor(d.amt * (1 + d.r)) : d.amt
+    if (await meMut((cur: any) => { const f = finMe(cur); return { coins: (cur.coins || 0) + got, fin: { ...(cur.fin || {}), dep: f.dep.filter(x => x.id !== id) } } })) toast(Date.now() >= due ? '만기! 이자까지 ' + got.toLocaleString() + ' D-ot을 받았어요' : '중도 해지 · 원금 ' + got.toLocaleString() + ' D-ot을 돌려받았어요', 'ok')
+  },
   /* ── 상점 ── */
   async claim(t: number, lane: 'f' | 'p') {
     const SS = S.season; let got: Rw | null = null

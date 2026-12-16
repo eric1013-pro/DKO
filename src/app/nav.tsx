@@ -27,6 +27,7 @@ export type Page =
   | { k: 'room'; id: string }
   | { k: 'soon'; t: string; ic?: string; d?: string }
   | { k: 'pass' } | { k: 'dia' }
+  | { k: 'duel' } | { k: 'es' }
 export type Nav = {
   tab: StoreTab; stab: SpaceTab; dtab: DkoTab
   setDTab: (t: DkoTab) => void

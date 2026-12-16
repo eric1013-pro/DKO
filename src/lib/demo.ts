@@ -1,7 +1,7 @@
 // 예시 데이터 (?demo · 미리보기 주소) — 연결 없이 화면을 둘러볼 수 있어요
 import type { Member } from './core'
 
-export const DEMO_ME: Member = { id: 'me', uid: 'me', nick: '트릭이', pos: '올라운더', tier: '다이아몬드', div: 2, dia: 120, lastSeen: Date.now(), auth: 'admin', coins: 1240, tc: 86, rw: { pts: 13250, all: 21800 }, rwLog: [{ at: Date.now() - 5 * 3600000, n: 10, t: '네온 러너 · 3분 기록 달성', w: 'w7' }, { at: Date.now() - 26 * 3600000, n: 2, t: '픽셀 아트 보드 · 오늘 첫 실행', w: 'w4' }], tcLog: [{ at: Date.now() - 2 * 86400000, n: 100, t: '충전 · 입금 확인 (T7QX2)' }, { at: Date.now() - 86400000, n: -12, t: '픽셀 아트 보드', w: 'w4' }], owned: {}, stApps: ['w2', 'w3'], e3pic: null }
+export const DEMO_ME: Member = { id: 'me', uid: 'me', nick: '트릭이', pos: '올라운더', tier: '다이아몬드', div: 2, dia: 120, bp: 740, mega: 2, drops: 3, dropsK: { gold: 1 }, team: 'zeta', pred: { x3: { w: 'b', s: '3:1', at: Date.now() - 3 * 86400000 } }, pass: { s: 'S1', premium: false, f: [1, 2], p: [] }, pfp: 'avatar', lastSeen: Date.now(), auth: 'admin', coins: 1240, tc: 86, rw: { pts: 13250, all: 21800 }, rwLog: [{ at: Date.now() - 5 * 3600000, n: 10, t: '네온 러너 · 3분 기록 달성', w: 'w7' }, { at: Date.now() - 26 * 3600000, n: 2, t: '픽셀 아트 보드 · 오늘 첫 실행', w: 'w4' }], tcLog: [{ at: Date.now() - 2 * 86400000, n: 100, t: '충전 · 입금 확인 (T7QX2)' }, { at: Date.now() - 86400000, n: -12, t: '픽셀 아트 보드', w: 'w4' }], owned: {}, stApps: ['w2', 'w3'], e3pic: null }
 const H = 3600000, D = 86400000
 const game = (title: string, bg: string, fg: string) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:${bg};color:${fg};font:600 18px system-ui;display:grid;place-items:center;touch-action:manipulation}b{font-size:64px}button{font:800 20px system-ui;padding:16px 28px;border:0;border-radius:18px;background:${fg};color:${bg}}</style></head><body><div style="text-align:center"><p>${title}</p><b id=n>0</b><p id=h></p><button onclick="n.textContent=++c;localStorage.setItem('c',c);if(c%20===0)parent.postMessage({t3reward:{id:'r'+c,n:3,why:c+'번 탭 달성'}},'*')">탭!</button><p><button id=pb style="font-size:14px;padding:10px 16px;opacity:.85">부스터 · 5 TC</button></p></div><script>var c=+localStorage.getItem('c')||0;n.textContent=c;h.textContent='저장된 점수가 이어져요';pb.onclick=function(){parent.postMessage({t3pay:{id:'b'+Date.now(),n:5,item:'부스터 x3'}},'*')};addEventListener('message',function(e){if(e.data&&e.data.t3payDone){h.textContent=e.data.ok?'부스터 3개 받았어요! 남은 TC '+e.data.bal:'결제를 취소했어요'}if(e.data&&e.data.t3rewardDone){h.textContent=e.data.got?'리워드 +'+e.data.got+'P!':'오늘 리워드 한도예요'}})</script></body></html>`
 /** 예시 사진: 그라데이션 풍경 (SVG) */
@@ -98,6 +98,18 @@ export function demoSeed() {
     { id: 'e1', title: 'DKO 정기 내전 · 5대5', type: '내전', size: 5, maxAttendees: 10, start: T0, end: T0 + 2 * H, uid: 'u1', attendees: [st('u1', '야건', '탱커', '마스터'), st('me', '트릭이', '올라운더', '다이아몬드'), st('u2', '보라색오리', '힐러', '플래티넘'), st('u3', '질풍', '딜러', '그랜드마스터')], createdAt: t - D },
     { id: 'e2', title: '부산 쟁탈 집중 연습', type: '연습', size: 6, maxAttendees: 12, start: T0 + 2 * D, end: T0 + 2 * D + 90 * 60000, uid: 'me', attendees: [st('me', '트릭이', '올라운더', '다이아몬드')], createdAt: t - 2 * H },
   ]
-  return { studios, works, workcode: codes, members, workcm, accounts: [], config, orders, notifs: [], messages, rooms, cposts, ccomments, channels: [], parties, events }
+  const dd = (id: string, a: string, an: string, ap: string, b: string, bn: string, bp: string, sa: number | null, sb: number | null, ago: number, o: any = {}) => ({ id, type: 'rec', a, aNick: an, aPos: ap, b, bNick: bn, bPos: bp, rule: 'FT5', preds: {}, createdAt: t - ago, ...(sa != null ? { sa, sb, win: sa === sb ? 'draw' : sa > sb! ? a : b, status: 'done', playedAt: t - ago, recAt: t - ago, by: a } : {}), ...o })
+  const duels = [
+    dd('d1', 'u1', '야건', '탱커', 'u3', '질풍', '딜러', 5, 3, 3 * D), dd('d2', 'u3', '질풍', '딜러', 'me', '트릭이', '올라운더', 5, 4, 2 * D), dd('d3', 'me', '트릭이', '올라운더', 'u4', '하늘', '딜러', 5, 1, D),
+    dd('d4', 'u2', '보라색오리', '힐러', 'u4', '하늘', '딜러', 2, 5, 20 * H), dd('d5', 'u1', '야건', '탱커', 'me', '트릭이', '올라운더', 5, 2, 10 * H),
+    { id: 'd6', type: 'ch', a: 'u3', aNick: '질풍', aPos: '딜러', b: 'me', bNick: '트릭이', bPos: '올라운더', rule: 'FT7', msg: '겐지 미러 한 판?', status: 'open', preds: { u1: 'a', u2: 'b' }, createdAt: t - 40 * 60000 },
+    { id: 'd7', type: 'ch', a: 'u1', aNick: '야건', aPos: '탱커', b: 'u2', bNick: '보라색오리', bPos: '힐러', rule: '50점 데스매치', status: 'accepted', preds: { u3: 'a' }, createdAt: t - 2 * H },
+  ]
+  const esmatches = [
+    { id: 'x1', a: 'zeta', b: 'cr', stage: 'World Finals · 결승', bo: 7, at: t + 5 * H, status: 'open', createdAt: t - D },
+    { id: 'x2', a: 't1', b: 'tm', stage: 'World Finals · 준결승', bo: 5, at: t + 2 * D, status: 'open', createdAt: t - D },
+    { id: 'x3', a: 'falcons', b: 'zeta', stage: 'World Finals · 8강', bo: 5, at: t - 2 * D, status: 'done', sa: 1, sb: 3, winner: 'b', doneAt: t - 2 * D + 3 * H, createdAt: t - 4 * D },
+  ]
+  return { studios, works, workcode: codes, members, workcm, accounts: [], config, orders, notifs: [], messages, rooms, cposts, ccomments, channels: [], parties, events, duels, esmatches }
 }
 function ym(k: number) { const d = new Date(); const x = new Date(d.getFullYear(), d.getMonth() + k, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') }

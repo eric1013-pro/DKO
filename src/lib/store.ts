@@ -8,6 +8,7 @@ import { createFirebase, createDemo } from './backend'
 import { day, price, tcOf, rwOf, cfgOf, OFF_STUDIO, OFF_WORKS, type T3Cfg, type Order, type RwItem, type TcPack, type TcLog, type Comment, type Member, type Road, type Studio, type Work } from './core'
 import { demoSeed, DEMO_ME } from './demo'
 import { msgNow, seeMsg, type CPost, type Msg, type Room } from './dko'
+import { PRED_BP, PRED_PT, duelPeriod, mLocked } from './play'
 import { MEGA_SECS, PASS_PRICE, PASS_TRACK, SEASON0, applyRw, dropCnt, passOf, rollDrop, tierOf, DROP_KINDS, DROP_PITY, DROP_TAPS, type Season, type Rw } from './shop'
 
 export type World = 'dko' | 'store' | 'space'
@@ -40,12 +41,14 @@ export type State = {
   events: any[]
   dOrders: any[]
   season: Season
+  duels: any[]
+  esm: any[]
   dkoReady: boolean
 }
 // 시작 세계: 처음엔 언제나 DKO. ?store · #/app/ · #/t3pay 는 STORE, ?space · #/space/… 는 SPACE로 열어요
 const startWorld = (): World => { try { const p = location.pathname, q = location.search, h = location.hash; if (/[?&]store\b/.test(q) || h.startsWith('#/app/') || h.startsWith('#/t3pay')) return 'store'; if (/\/space(\/|$)/.test(p) || /[?&]space\b/.test(q) || /^#\/space\//.test(h)) return 'space'; return 'dko' } catch { return 'dko' } }
 const ls = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
-let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dOrders: [], season: SEASON0, dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
+let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dOrders: [], season: SEASON0, duels: [], esm: [], dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
 const L = new Set<() => void>()
 const set = (p: Partial<State>) => { S = { ...S, ...p }; L.forEach(f => f()) }
 export const getState = () => S
@@ -96,6 +99,8 @@ function start(m: Member) {
   offs.push(B!.sub('channels', r => set({ channels: r })))
   offs.push(B!.subRecent('parties', 'createdAt', 40, r => set({ parties: r.reverse() })))
   offs.push(B!.subRecent('events', 'createdAt', 60, r => set({ events: r })))
+  offs.push(B!.subRecent('duels', 'createdAt', 300, r => set({ duels: r.reverse() })))
+  offs.push(B!.subRecent('esmatches', 'createdAt', 80, r => set({ esm: r })))
   offs.push(B!.subDoc('config', 'season', d => set({ season: d && d.id && d.end ? { id: d.id, name: d.name || d.id, title: d.title || '', end: +d.end } : SEASON0 })))
   offs.push(B!.subWhere('notifs', 'to', m.id, r => set({ notifs: r.filter((n: any) => n.kind === 't3').sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40) })))
 }
@@ -386,6 +391,7 @@ export const admin = {
 
 /* ═══ DKO 동작 — 예전 DKO와 같은 문서 모양으로 써요 ═══ */
 const vib = (p: number | number[]) => { try { navigator.vibrate?.(p) } catch { } }
+const notifyD = (to: string, kind: string, title: string, body = '') => { B!.add('notifs', { to, kind, title, body, link: { tab: 'play' }, by: S.uid, createdAt: Date.now() }).catch(() => {}) }
 const rwLabel = (r: Rw) => r.t === 'coin' ? (r.n || 0) + ' D-ot' : r.t === 'drop' ? 'D-ROP ' + r.n + '개' : r.t === 'mega' ? '확성기 ' + r.n + '개' : '보상'
 const stamp = () => { const m = S.me || ({} as Member); return { uid: S.uid, nick: m.nick || '크루원', pos: (m as any).pos || '올라운더', tier: (m as any).tier || '골드', div: (m as any).div || 3, admin: S.isAdmin } }
 export const dko = {
@@ -422,6 +428,34 @@ export const dko = {
   },
   async closeParty(p: any) { try { await B!.remove('parties', p.id); toast('파티를 닫았어요') } catch { toast('닫지 못했어요.', 'err') } },
   async attend(ev: any, on: boolean) { const L = (ev.attendees || []).filter((x: any) => x.uid !== S.uid); try { await B!.update('events', ev.id, { attendees: on ? [...L, stamp()] : L }); vib(on ? [6, 24, 10] : 6) } catch { toast('처리하지 못했어요.', 'err') } },
+  /* ── 1대1 진검승부 ── */
+  async challenge(o: any, f: { rule: string; msg: string; at?: number }) {
+    const m: any = S.me || {}
+    try { await B!.add('duels', { type: 'ch', a: S.uid, aNick: m.nick, aPos: m.pos, b: o.id, bNick: o.nick, bPos: o.pos, rule: f.rule, heroRule: '', msg: f.msg || '', at: f.at || 0, status: 'open', preds: {}, createdAt: Date.now() }); notifyD(o.id, 'match', m.nick + ' 님이 1대1 도전장을 보냈어요', f.rule + (f.msg ? ' · ' + f.msg : '')); toast('도전장을 보냈어요!', 'ok'); return true } catch { toast('보내지 못했어요.', 'err'); return false }
+  },
+  async respond(d: any, yes: boolean) { try { await B!.update('duels', d.id, { status: yes ? 'accepted' : 'declined', respAt: Date.now() }); notifyD(d.a, 'match', d.bNick + (yes ? ' 님이 도전을 받아들였어요' : ' 님이 도전을 거절했어요'), yes ? '경기 후 결과를 등록해 주세요' : ''); toast(yes ? '도전을 받아들였어요. 1대1 방에서 만나요!' : '거절했어요', 'ok') } catch { toast('처리하지 못했어요.', 'err') } },
+  async record(f: { my: number; op: number; map?: string; myHero?: string; opHero?: string; to?: any; rule?: string }, d?: any) {
+    const m: any = S.me || {}, uid = S.uid!, o = d ? null : f.to
+    const mineA = d ? d.a === uid : true, sa = mineA ? +f.my : +f.op, sb = mineA ? +f.op : +f.my, A = d ? d.a : uid, Bb = d ? d.b : o.id
+    const patch = { sa, sb, win: sa === sb ? 'draw' : (sa > sb ? A : Bb), heroA: mineA ? f.myHero || '' : f.opHero || '', heroB: mineA ? f.opHero || '' : f.myHero || '', map: f.map || '', memo: '', by: uid, recAt: Date.now(), playedAt: Date.now(), status: 'pending', period: duelPeriod(Date.now()) }
+    try { if (d) await B!.update('duels', d.id, patch); else await B!.add('duels', { type: 'rec', a: uid, aNick: m.nick, aPos: m.pos, b: o.id, bNick: o.nick, bPos: o.pos, rule: f.rule || '', preds: {}, createdAt: Date.now(), ...patch })
+      notifyD(d ? (d.a === uid ? d.b : d.a) : o.id, 'match', m.nick + ' 님이 1대1 결과를 등록했어요', sa + ' : ' + sb + ' · 확인해 주세요'); toast('결과를 등록했어요. 상대가 확인하면 순위에 들어가요.', 'ok'); return true } catch { toast('등록하지 못했어요.', 'err'); return false }
+  },
+  async confirm(d: any, yes: boolean) { try { await B!.update('duels', d.id, { status: yes ? 'done' : 'disputed', confAt: Date.now(), confBy: S.uid }); toast(yes ? '결과를 확인했어요' : '이의를 남겼어요. 운영진이 확인할게요.', 'ok') } catch { toast('처리하지 못했어요.', 'err') } },
+  async cancelDuel(d: any) { try { await B!.update('duels', d.id, { status: 'cancel' }); toast('취소했어요') } catch { toast('취소하지 못했어요.', 'err') } },
+  /** 1대1 승부 예측 (duels.preds) */
+  async predictDuel(d: any, side: 'a' | 'b') { if (d.preds && d.preds[S.uid || '']) return; try { await B!.update('duels', d.id, { ['preds.' + S.uid]: side }); await meMut((cur: any) => ({ bp: (cur.bp || 0) + PRED_BP[0] })); vib(10); toast('예측했어요 · +' + PRED_BP[0] + ' BP · 맞히면 +' + PRED_BP[1] + ' BP', 'ok') } catch { toast('예측하지 못했어요.', 'err') } },
+  /* ── e스포츠 예측 (esmatches · 회원 pred 칸) ── */
+  async predictEs(x: any, w: 'a' | 'b', sc?: string) { if (mLocked(x)) { toast('경기가 시작돼서 예측이 마감됐어요.', 'err'); return } vib(10); await meMut((cur: any) => ({ pred: { ...(cur.pred || {}), [x.id]: { w, s: sc || '', at: Date.now() } } })) },
+  async claimEs(x: any) {
+    const cur: any = S.me; const P = ((cur && cur.pred) || {})[x.id]; if (!P || x.status !== 'done' || P.w !== x.winner || (cur.predGot || {})[x.id]) return
+    const exact = P.s && P.s === (x.winner === 'a' ? x.sa + ':' + x.sb : x.sb + ':' + x.sa), pt = PRED_PT.win + (exact ? PRED_PT.exact : 0)
+    const ok = await meMut((c2: any) => ({ predGot: { ...(c2.predGot || {}), [x.id]: 1 }, ep: (c2.ep || 0) + pt, bp: (c2.bp || 0) + PRED_PT.bp }))
+    if (ok) { vib([10, 40, 20]); toast('예측 적중! +' + pt + '점 · BP +' + PRED_PT.bp, 'gold') }
+  },
+  async pickTeam(id: string) { await meMut(() => ({ team: id, teamAt: Date.now() })); toast('응원을 시작했어요!', 'ok') },
+  async addMatch(d: { a: string; b: string; stage: string; bo: number; at: number }) { try { await B!.add('esmatches', { ...d, status: 'open', preds: {}, by: S.uid, createdAt: Date.now() }); toast('경기를 등록했어요', 'ok') } catch { toast('등록하지 못했어요.', 'err') } },
+  async setResult(x: any, sa: number, sb: number) { if (sa === sb) { toast('비길 수 없어요.', 'err'); return } try { await B!.update('esmatches', x.id, { status: 'done', sa, sb, winner: sa > sb ? 'a' : 'b', doneAt: Date.now() }); toast('결과를 확정했어요', 'ok') } catch { toast('처리하지 못했어요.', 'err') } },
   /* ── 상점 ── */
   async claim(t: number, lane: 'f' | 'p') {
     const SS = S.season; let got: Rw | null = null

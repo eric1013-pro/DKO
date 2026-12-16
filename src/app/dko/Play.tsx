@@ -36,9 +36,9 @@ export default function Play() {
         <h2 className="mb-3 text-[20px] font-extrabold text-tx">놀거리</h2>
         <div className="grid grid-cols-2 gap-2.5">
           <Tool mref={teamM.ref} ic="users" c="#5BC0DE" t="팀 짜기" s="티어 · 포지션 맞춰 공평하게" onClick={() => teamM.open()} />
-          <Tool ic="swords" c="#F2694B" t="1대1 진검승부" s="2주 기록 · 도전장" onClick={() => nav.push({ k: 'soon', t: '1대1 진검승부', ic: 'swords', d: '2주 단위 기록 · 전체 순위 · 도전장' })} />
-          <Tool ic="trophy" c="#F4C04A" t="e스포츠" s="OWCS 규칙 밴픽 대회" onClick={() => nav.push({ k: 'soon', t: 'e스포츠', ic: 'trophy', d: 'OWCS 규칙 밴픽 대회 · 경기 일정' })} />
-          <Tool ic="target" c="#A98BFF" t="경기 예측" s="맞히면 D-ot 보상" onClick={() => nav.push({ k: 'soon', t: '경기 예측', ic: 'target', d: '경기 결과를 맞히면 D-ot을 받아요' })} />
+          <Tool ic="swords" c="#F2694B" t="1대1 진검승부" s="2주 기록 · 도전장" onClick={() => nav.push({ k: 'duel' })} />
+          <Tool ic="trophy" c="#F4C04A" t="e스포츠" s="OWCS 일정 · 응원 팀" onClick={() => nav.push({ k: 'es' })} />
+          <Tool ic="target" c="#A98BFF" t="경기 예측" s="1대1 · OWCS 맞히면 BP" onClick={() => nav.push({ k: 'es' })} />
         </div>
       </section>
       <Morph m={newM} place="center" width={420} label="파티 열기"><NewParty /></Morph>

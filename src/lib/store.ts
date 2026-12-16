@@ -1,0 +1,420 @@
+// 앱 전체 상태 · 동작 — STORE(보는 쪽)와 SPACE(만드는 쪽)가 같은 상태를 나눠 써요
+// DKO와 같은 Firebase 문서를 같은 방식으로 고쳐요 (새 컬렉션 없이 DKO 규칙 안에서만 움직여요)
+//  - 소식: workcm (w = 'news:스튜디오ID')  · 팀 채팅: workcm (w = 'team:스튜디오ID')
+//  - 사진: workcode 'img_…' 문서에 넣고, 글에는 'wc:img_…'만 적어요 (목록이 가벼워요)
+import { useSyncExternalStore } from 'react'
+import type { Backend } from './backend'
+import { createFirebase, createDemo } from './backend'
+import { day, price, tcOf, rwOf, cfgOf, OFF_STUDIO, OFF_WORKS, type T3Cfg, type Order, type RwItem, type TcPack, type TcLog, type Comment, type Member, type Road, type Studio, type Work } from './core'
+import { demoSeed, DEMO_ME } from './demo'
+import { msgNow, seeMsg, type CPost, type Msg, type Room } from './dko'
+
+export type World = 'dko' | 'store' | 'space'
+export type Theme = 'system' | 'dark' | 'light'
+export type State = {
+  boot: 'loading' | 'out' | 'in'
+  mode: 'firebase' | 'demo' | null
+  uid: string | null
+  me: Member | null
+  isAdmin: boolean
+  works: Work[]
+  studios: Studio[]
+  cms: Comment[]
+  members: Record<string, Member>
+  toast: { id: number; t: string; kind?: 'ok' | 'err' | 'gold' } | null
+  stReady: boolean
+  world: World
+  theme: Theme
+  sid: string | null
+  /** THRE3RIC 설정(config/t3) · 내 주문(운영진은 모든 THRE3RIC 주문) · 나에게 온 DKO 알림 */
+  cfg: T3Cfg
+  orders: Order[]
+  notifs: { id: string; to: string; kind?: string; title: string; body?: string; createdAt: number; by?: string }[]
+  /** DKO: 채팅(최근 300) · 방 · 커뮤니티 글(최근 200) · 채널 */
+  msgs: Msg[]
+  rooms: Room[]
+  cposts: CPost[]
+  channels: any[]
+  parties: any[]
+  events: any[]
+  dkoReady: boolean
+}
+// 시작 세계: 처음엔 언제나 DKO. ?store · #/app/ · #/t3pay 는 STORE, ?space · #/space/… 는 SPACE로 열어요
+const startWorld = (): World => { try { const p = location.pathname, q = location.search, h = location.hash; if (/[?&]store\b/.test(q) || h.startsWith('#/app/') || h.startsWith('#/t3pay')) return 'store'; if (/\/space(\/|$)/.test(p) || /[?&]space\b/.test(q) || /^#\/space\//.test(h)) return 'space'; return 'dko' } catch { return 'dko' } }
+const ls = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
+let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
+const L = new Set<() => void>()
+const set = (p: Partial<State>) => { S = { ...S, ...p }; L.forEach(f => f()) }
+export const getState = () => S
+export function useStore<T>(sel: (s: State) => T): T { return useSyncExternalStore(f => { L.add(f); return () => L.delete(f) }, () => sel(S)) }
+
+let B: Backend | null = null
+let offs: (() => void)[] = []
+/** 실제 서비스 주소가 아니면(미리보기 · 아티팩트) 예시 데이터로 움직여요 */
+const PROD = ['eric1013-pro.github.io', 'overwatche3-6508d.web.app', 'overwatche3-6508d.firebaseapp.com']
+export const isDemo = () => /[?&]demo\b/.test(location.search) || location.hash.includes('demo') || !PROD.includes(location.hostname)
+
+/* ── 테마 ── */
+const mq = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-color-scheme: light)') : null
+export function applyTheme(t = S.theme) {
+  const light = t === 'light' || (t === 'system' && !!mq && mq.matches)
+  const R = document.documentElement
+  R.dataset.theme = light ? 'light' : 'dark'; R.style.colorScheme = light ? 'light' : 'dark'; R.classList.toggle('dark', !light)
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', light ? (S.world === 'space' ? '#F3F4F7' : S.world === 'dko' ? '#F6F1E9' : '#EDF4FC') : (S.world === 'space' ? '#0B0C0F' : S.world === 'dko' ? '#0B132B' : '#020814'))
+}
+mq && mq.addEventListener?.('change', () => S.theme === 'system' && applyTheme())
+export function setTheme(t: Theme) { try { localStorage.setItem('e3-theme', t) } catch { } set({ theme: t }); applyTheme(t) }
+export function setWorld(w: World) { if (w === S.world) return; set({ world: w }); applyTheme(); navigator.vibrate?.(8) }
+export function setSid(id: string) { try { localStorage.setItem('e3-sid', id) } catch { } set({ sid: id }) }
+
+export async function boot() {
+  applyTheme()
+  try { B = isDemo() ? createDemo(demoSeed, DEMO_ME) : await createFirebase() }
+  catch { B = createDemo(demoSeed, DEMO_ME) }
+  set({ mode: B.mode })
+  const m = await B.restore()
+  if (m) start(m); else set({ boot: 'out' })
+}
+function start(m: Member) {
+  offs.forEach(f => f()); offs = []
+  set({ boot: 'in', uid: m.id, me: m, isAdmin: m.auth === 'admin' })
+  offs.push(B!.sub('works', r => set({ works: [...OFF_WORKS, ...r.filter((x: Work) => !OFF_WORKS.some(o => o.id === x.id))] })))
+  offs.push(B!.sub('studios', r => set({ studios: [OFF_STUDIO, ...r.filter((x: Studio) => x.id !== OFF_STUDIO.id)], stReady: true })))
+  offs.push(B!.sub('workcm', r => set({ cms: r })))
+  offs.push(B!.sub('members', r => { const o: Record<string, Member> = {}; r.forEach(x => (o[x.id] = x)); set({ members: o }) }))
+  offs.push(B!.subDoc('members', m.id, x => x && set({ me: x })))
+  offs.push(B!.subDoc('config', 't3', x => set({ cfg: cfgOf(x) })))
+  const ord = (r: Order[]) => set({ orders: r.filter(o => o.kind === 't3rw' || o.kind === 't3tc').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) })
+  offs.push(m.auth === 'admin' ? B!.sub('orders', ord) : B!.subWhere('orders', 'uid', m.id, ord))
+  // DKO
+  offs.push(B!.subRecent('messages', 'createdAt', 300, r => { r.forEach((x: Msg) => seeMsg(x.createdAt)); set({ msgs: r, dkoReady: true }) }))
+  offs.push(B!.sub('rooms', r => set({ rooms: r })))
+  offs.push(B!.subRecent('cposts', 'createdAt', 200, r => set({ cposts: r.reverse() })))
+  offs.push(B!.sub('channels', r => set({ channels: r })))
+  offs.push(B!.subRecent('parties', 'createdAt', 40, r => set({ parties: r.reverse() })))
+  offs.push(B!.subRecent('events', 'createdAt', 60, r => set({ events: r })))
+  offs.push(B!.subWhere('notifs', 'to', m.id, r => set({ notifs: r.filter((n: any) => n.kind === 't3').sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40) })))
+}
+export async function login(id: string, pw: string) { const m = await B!.login(id, pw); start(m) }
+export async function logout() { offs.forEach(f => f()); offs = []; await B!.logout(); set({ boot: 'out', uid: null, me: null, works: [], studios: [], cms: [], stReady: false }) }
+
+let tid = 0
+export const toast = (t: string, kind?: 'ok' | 'err' | 'gold') => { const id = ++tid; set({ toast: { id, t, kind } }); setTimeout(() => { if (S.toast && S.toast.id === id) set({ toast: null }) }, 2700) }
+const now = () => Date.now()
+const logAdd = (m: Member, e: TcLog) => [e, ...((m.tcLog || []) as TcLog[])].slice(0, 30)
+const meMut = async (fn: (m: Member) => Partial<Member> | null) => { const m = S.me; if (!m) return false; const p = fn(m); if (!p) return false; set({ me: { ...m, ...p } }); try { await B!.update('members', m.id, p); return true } catch { toast('저장하지 못했어요. 연결을 확인해 주세요.', 'err'); return false } }
+
+/* ── 사진 보관 (workcode 'img_…') ── */
+const imgCache = new Map<string, Promise<string>>()
+export async function putImg(dataUrl: string): Promise<string> {
+  const id = 'img_' + now().toString(36) + Math.random().toString(36).slice(2, 7)
+  await B!.set('workcode', id, { by: S.uid, n: 1, code: dataUrl, img: 1, at: now() })
+  imgCache.set(id, Promise.resolve(dataUrl))
+  return 'wc:' + id
+}
+export function getImg(ref: string): Promise<string> {
+  if (!ref.startsWith('wc:')) return Promise.resolve(ref)
+  const id = ref.slice(3)
+  if (!imgCache.has(id)) imgCache.set(id, B!.get('workcode', id).then(d => (d && d.code) || '', () => { imgCache.delete(id); return '' }))
+  return imgCache.get(id)!
+}
+const dropImg = (ref?: string | null) => { if (ref && ref.startsWith('wc:')) B!.remove('workcode', ref.slice(3)).catch(() => {}) }
+
+/* ══════════ 보는 쪽 (STORE) ══════════ */
+export const act = {
+  async like(w: Work) { if (w.off) return; const L = { ...(w.likes || {}) }; if (L[S.uid!]) delete L[S.uid!]; else L[S.uid!] = now(); await B!.update('works', w.id, { likes: L }).catch(() => toast('반영하지 못했어요.', 'err')) },
+  async star(w: Work, n: number) { if (w.off) return; await B!.update('works', w.id, { stars: { ...(w.stars || {}), [S.uid!]: n } }).catch(() => {}) },
+  /** 실행 집계: 한 사람은 하루(한국 시간)에 한 번만 세요 */
+  async play(w: Work) {
+    if (w.off) return
+    const d = day(), k = 'e3-pd-' + w.id
+    const cur = S.works.find(x => x.id === w.id) || w
+    if ((cur.pd || {})[S.uid!] === d) return
+    try { if (localStorage.getItem(k) === String(d)) return; localStorage.setItem(k, String(d)) } catch { }
+    await B!.bump('works', w.id, { plays: 1, ['ph.d' + d]: 1, ['pc.' + S.uid]: 1 }, { ['pd.' + S.uid]: d }).catch(() => {})
+    // 하루 첫 실행: 리워드 2 (남의 작품만)
+    act.reward(w, S.cfg.rw.rate.first, '오늘 첫 실행').then(g => { if (g) toast('+' + g + 'P TRICK 포인트 · ' + w.title, 'ok') }).catch(() => {})
+  },
+  async code(id: string): Promise<string> { try { const d = await B!.get('workcode', id); if (!d) return ''; const n = +d.n || 1; if (n <= 1) return d.code || ''; const P = await Promise.all(Array.from({ length: n - 1 }, (_, i) => B!.get('workcode', id + '_p' + (i + 1)).catch(() => null))); return (d.code || '') + P.map(x => (x && x.code) || '').join('') } catch { return '' } },
+  async comment(w: Work | { id: string }, t: string, x: { re?: string; fb?: string; bt?: string | null; rd?: string } = {}) { t = String(t || '').trim().slice(0, 300); if (!t) return false; try { await B!.add('workcm', { w: w.id, uid: S.uid, t, at: now(), ...(x.re ? { re: x.re } : {}), ...(x.fb ? { fb: x.fb, st: 'open', ups: {} } : {}), ...(x.bt ? { bt: x.bt, rd: x.rd || null } : {}) }); return true } catch { toast('올리지 못했어요.', 'err'); return false } },
+  /** 리뷰 고치기: DKO 규칙상 남의 작품 글은 고칠 수 없어서, 새로 올리고 예전 것을 지워요 */
+  async editComment(old: Comment, t: string) { t = String(t || '').trim().slice(0, 300); if (!t) return false; try { const { id, ...rest } = old; await B!.add('workcm', { ...rest, t, at: now(), ed: now() }); await B!.remove('workcm', id); return true } catch { toast('고치지 못했어요.', 'err'); return false } },
+  /** DKO 밖에서 열었을 때: DKO 메인 채팅에 공유 카드를 직접 보내요 (DKO와 같은 모양) */
+  async shareChat(it: { k: string; lab: string; t: string; s?: string; link: any }, note: string, room = 'all') {
+    const m = S.me || {} as any; const n = String(note || '').trim().slice(0, 200)
+    try { await B!.add('messages', { uid: S.uid, nick: m.nick || '크루', pos: m.pos || null, tier: m.tier || null, div: m.div || 3, admin: false, room, text: (n ? n + ' · ' : '') + '[' + (it.lab || '공유') + '] ' + (it.t || ''), shr: { k: it.k, lab: it.lab, t: String(it.t || '').slice(0, 60), s: String(it.s || '').slice(0, 90), link: it.link || null }, ...(n ? { note: n } : {}), createdAt: Date.now() }); return true } catch { toast('보내지 못했어요. 잠시 뒤 다시 해 주세요.', 'err'); return false }
+  },
+  /** DKO 커뮤니티(자유 게시판)에 글로 공유: DKO가 shr 카드를 그대로 그려요 */
+  async shareCommunity(it: { k: string; lab: string; t: string; s?: string; link: any }, title: string, body: string) {
+    const m = S.me || {} as any
+    try { await B!.add('cposts', { ch: 'free', title: String(title || it.t || '').trim().slice(0, 60) || it.t, body: String(body || '').trim().slice(0, 2000), shr: { k: it.k, lab: it.lab, t: String(it.t || '').slice(0, 60), s: String(it.s || '').slice(0, 90), link: it.link || null }, uid: S.uid, nick: m.nick || '크루', votes: {}, nc: 0, createdAt: Date.now() }); return true }
+    catch { toast('커뮤니티에 올리지 못했어요.', 'err'); return false }
+  },
+  async uncomment(id: string) { const c = S.cms.find(x => x.id === id); await B!.remove('workcm', id).catch(() => toast('지우지 못했어요.', 'err')); if (c) dropImg(c.img) },
+  /** 공감 · 반응 (ups 칸만 고쳐요 → DKO 규칙에서 누구나 가능) */
+  async up(x: Comment, v: any = 1) { if (x.uid === S.uid && v === 1) return; const U = { ...(x.ups || {}) }; if (U[S.uid!] === v || (v === 1 && U[S.uid!])) delete U[S.uid!]; else U[S.uid!] = v; await B!.update('workcm', x.id, { ups: U }).catch(() => {}) },
+  async toggleApp(id: string, on?: boolean) { let was = false; const ok = await meMut(m => { const L = Array.isArray(m.stApps) ? m.stApps : []; was = L.includes(id); const want = on == null ? !was : on; if (want === was) return null; return { stApps: want ? [id, ...L].slice(0, 24) : L.filter(x => x !== id) } }); if (ok && on == null) toast(was ? '내 앱에서 뺐어요' : '내 앱에 담았어요 · DKO에서도 바로 열려요', 'ok'); return ok },
+  /** 앱 사기: THRE3RIC COIN으로 결제해요 */
+  async buy(w: Work) { const p = price(w); if (!p) return true; let had = false; const ok = await meMut(m => { if ((m.owned || {})['app:' + w.id]) { had = true; return null } if (tcOf(m) < p) return null; return { tc: tcOf(m) - p, tcLog: logAdd(m, { at: now(), n: -p, t: w.title, w: w.id }), owned: { ...(m.owned || {}), ['app:' + w.id]: true } } }); if (had) return true; if (!ok) { toast('THRE3RIC COIN이 모자라요. WALLET에서 충전해 주세요.', 'err'); throw new Error('coins') } try { await B!.update('works', w.id, { sales: { ...(w.sales || {}), [S.uid!]: { at: now(), p, c: 'tc' } } }) } catch { } return true },
+  /** THRE3RIC COIN → DKO D-ot (한쪽으로만 · 비율은 설정) */
+  async toDot(n: number) {
+    n = Math.max(1, Math.floor(+n || 0)); const r = S.cfg.tc.dotRate || 10
+    const ok = await meMut(m => tcOf(m) < n ? null : { tc: tcOf(m) - n, coins: (m.coins || 0) + n * r, tcLog: logAdd(m, { at: now(), n: -n, t: 'D-ot ' + (n * r).toLocaleString() + '개로 바꿈' }) })
+    if (ok) toast('D-ot ' + (n * r).toLocaleString() + '개를 받았어요', 'ok'); else toast('THRE3RIC COIN이 모자라요.', 'err'); return ok
+  },
+  /** THRE3RIC COIN 충전 요청: 입금하면 운영진이 확인하고 넣어 줘요 (DKO 구매 요청과 같은 자리 · 본인과 운영진만 봐요) */
+  async chargeReq(p: TcPack, depositor: string) {
+    const m = S.me; if (!m) return null
+    const code = 'T' + Math.random().toString(36).slice(2, 7).toUpperCase()
+    try { await B!.add('orders', { uid: S.uid, nick: m.nick || '크루', kind: 't3tc', status: 'pending', tc: p.tc + (p.bonus || 0), won: p.won, depositor: String(depositor || m.nick || '').slice(0, 20), code, coins: 0, createdAt: now() }); return code }
+    catch { toast('요청하지 못했어요. 잠시 뒤 다시 해 주세요.', 'err'); return null }
+  },
+  /** TRICK REWARD 상품 교환: 포인트를 먼저 빼고 주문을 남겨요 (실패하면 돌려줘요) */
+  async redeem(it: RwItem, memo: string) {
+    const m = S.me; if (!m) return false
+    if (it.stock != null && it.stock <= 0) { toast('품절이에요.', 'err'); return false }
+    const ok = await meMut(x => { const r = rwOf(x); if (r.pts < it.pts) return null; return { rw: { pts: r.pts - it.pts, all: r.all }, rwLog: [{ at: now(), n: -it.pts, t: it.name + ' 교환' }, ...((x.rwLog || []) as TcLog[])].slice(0, 30) } })
+    if (!ok) { toast('TRICK 포인트가 모자라요.', 'err'); return false }
+    try { await B!.add('orders', { uid: S.uid, nick: m.nick || '크루', kind: 't3rw', status: 'pending', item: { id: it.id, name: it.name, pts: it.pts, img: it.img || null, cat: it.cat }, pts: it.pts, memo: String(memo || '').slice(0, 120), coins: 0, code: 'R' + Math.random().toString(36).slice(2, 7).toUpperCase(), createdAt: now() }); return true }
+    catch { await meMut(x => { const r = rwOf(x); return { rw: { pts: r.pts + it.pts, all: r.all } } }); toast('교환하지 못했어요. 포인트는 돌려 드렸어요.', 'err'); return false }
+  },
+  /** 기다리는 주문 취소 (교환이면 포인트를 돌려받아요) */
+  async cancelOrder(o: Order) {
+    if (o.status !== 'pending' || o.uid !== S.uid) return false
+    try { await B!.remove('orders', o.id) } catch { toast('취소하지 못했어요.', 'err'); return false }
+    if (o.kind === 't3rw' && o.pts) await meMut(x => { const r = rwOf(x); return { rw: { pts: r.pts + o.pts!, all: r.all }, rwLog: [{ at: now(), n: o.pts!, t: ((o.item && o.item.name) || '교환') + ' 취소 · 돌려받음' }, ...((x.rwLog || []) as TcLog[])].slice(0, 30) } })
+    toast('취소했어요.', 'ok'); return true
+  },
+  /** THRE3RIC 리워드 적립: 작품이 보낸 요청(업적 · 기록) 또는 하루 첫 실행. 한도 안에서만 쌓여요. 받은 만큼을 돌려줘요 */
+  async reward(w: Work | { id: string; title?: string; studio?: string; by?: string }, n: number, why: string): Promise<number> {
+    if (!S.me || !S.uid) return 0
+    const St = S.studios.find(x => x.id === (w as any).studio)
+    if ((w as any).by === S.uid || (St && (St.by === S.uid || (St.members || []).includes(S.uid)))) return 0
+    const d = day(); let got = 0
+    await meMut(m => {
+      const D = m.rwDay && m.rwDay.d === d ? m.rwDay : { d, n: 0, by: {} as Record<string, number> }
+      const R = S.cfg.rw.rate; const room = Math.min(R.day - D.n, R.work - (D.by[w.id] || 0))
+      got = Math.max(0, Math.min(room, Math.round(+n || 0))); if (!got) return null
+      const r = rwOf(m)
+      return { rw: { pts: r.pts + got, all: r.all + got }, rwDay: { d, n: D.n + got, by: { ...D.by, [w.id]: (D.by[w.id] || 0) + got } }, rwLog: [{ at: now(), n: got, t: ((w as any).title || '작품') + ' · ' + String(why || '적립').slice(0, 30), w: w.id }, ...((m.rwLog || []) as TcLog[])].slice(0, 30) }
+    })
+    return got
+  },
+  /** 작품 안 결제 (게임이 보낸 요청 · 확인 창에서 밀어서 결제) */
+  async pay(w: Work, n: number, item: string) {
+    n = Math.max(1, Math.min(10000, Math.round(+n || 0)))
+    const ok = await meMut(m => tcOf(m) < n ? null : { tc: tcOf(m) - n, tcLog: logAdd(m, { at: now(), n: -n, t: w.title + ' · ' + String(item || '아이템').slice(0, 30), w: w.id }) })
+    if (ok && !w.off && !String(w.id).startsWith('test-')) B!.bump('works', w.id, { tcRev: n }, {}).catch(() => {})
+    return ok
+  },
+  async follow(s: Studio) { if (s.off) return; const f = { ...(s.followers || {}) }; const on = !!f[S.uid!]; if (on) delete f[S.uid!]; else f[S.uid!] = now(); await B!.update('studios', s.id, { followers: f }).catch(() => {}); toast(on ? '팔로우를 풀었어요' : s.name + ' 팔로우 · 새 소식을 받아요', 'ok') },
+  async fan(s: Studio, id: string) { const cur = S.studios.find(x => x.id === s.id) || s; const road = (cur.road || []).map((y: Road) => { if (y.id !== id) return y; const f = { ...(y.fans || {}) }; if (f[S.uid!]) delete f[S.uid!]; else f[S.uid!] = now(); return { ...y, fans: f } }); await B!.update('studios', s.id, { road }).catch(() => {}) },
+  /** 테스터 참여 · 빠지기 (모집 중인 계획) */
+  async joinTest(s: Studio, id: string) {
+    const cur = S.studios.find(x => x.id === s.id) || s; let joined = false, full = false
+    const road = (cur.road || []).map((y: Road) => { if (y.id !== id) return y; const f = { ...(y.ts || {}) }; if (f[S.uid!]) delete f[S.uid!]; else { if (y.cap && Object.keys(f).length >= y.cap) { full = true; return y } f[S.uid!] = now(); joined = true } return { ...y, ts: f } })
+    if (full) { toast('정원이 다 찼어요', 'err'); return false }
+    try { await B!.update('studios', s.id, { road }); toast(joined ? '테스터가 됐어요! 테스트 버전을 열 수 있어요' : '테스트에서 빠졌어요', 'ok'); return true } catch { toast('반영하지 못했어요.', 'err'); return false }
+  },
+  /** 테스트 빌드 코드 (workcode 'tb_계획ID') */
+  async testCode(rid: string) { return act.code('tb_' + rid) },
+  /** 프로필 사진 (내 DKO 회원 문서의 e3pic · 작은 JPEG) */
+  async setPic(dataUrl: string | null) { const ok = await meMut(() => ({ e3pic: dataUrl })); if (ok) toast(dataUrl ? '프로필 사진을 바꿨어요' : '프로필 사진을 뺐어요', 'ok'); return ok },
+}
+export const studioOf = (w?: Work) => w ? S.studios.find(x => x.id === w.studio) : undefined
+
+/* ══════════ 만드는 쪽 (SPACE) ══════════ */
+export const ST_MAX = 15 * 1024 * 1024
+const ST_CH = 280000 // 큰 코드는 28만 자씩 나눠 저장 (문서 하나 1MB 제한)
+export const bytesOf = (s: string) => { try { return new Blob([s || '']).size } catch { return (s || '').length } }
+async function putCode(id: string, by: string, code: string, oldN = 0) {
+  const n = Math.max(1, Math.ceil(code.length / ST_CH))
+  await B!.set('workcode', id, { by, n, code: code.slice(0, ST_CH) })
+  for (let i = 1; i < n; i++) await B!.set('workcode', id + '_p' + i, { by, part: i, code: code.slice(i * ST_CH, (i + 1) * ST_CH) })
+  for (let i = n; i < oldN; i++) B!.remove('workcode', id + '_p' + i).catch(() => {})
+  return n
+}
+export type Draft = { studio: string; title: string; desc: string; cat: string; tags: string[]; kind: 'code' | 'link'; url: string; code?: string | null; file?: string; cover: { e: string; c: [string, string]; img?: string | null }; price: number; remix: boolean; shots: string[]; note?: string; orig?: boolean; og?: { since?: string; note?: string } | null }
+export const RD_OK = ['plan', 'doing', 'test', 'done']
+const rid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
+const curS = (id: string) => S.studios.find(x => x.id === id)
+
+export const space = {
+  async studioSave(o: Partial<Studio>, id?: string) {
+    const name = String(o.name || '').trim().slice(0, 24)
+    if (name.length < 2) { toast('스튜디오 이름을 2자 이상 적어 주세요.', 'err'); return null }
+    if (S.studios.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast('같은 이름의 스튜디오가 있어요.', 'err'); return null }
+    const d: any = { name, emoji: o.emoji || '🎮', logo: o.logo || null, col: o.col || ['#EC4899', '#1F2937'], bio: String(o.bio || '').slice(0, 300), members: [...new Set([...(id ? [] : [S.uid!]), ...(o.members || [])])].slice(0, 12), site: String(o.site || '').slice(0, 200), roles: o.roles || {}, at: now() }
+    try {
+      if (id) { await B!.update('studios', id, d); toast('스튜디오를 저장했어요', 'ok'); return id }
+      const nid = await B!.add('studios', { ...d, by: S.uid, followers: {}, createdAt: now(), verified: false, road: [] }); setSid(nid); toast('스튜디오를 열었어요!', 'ok'); return nid
+    } catch { toast('저장하지 못했어요.', 'err'); return null }
+  },
+  async team(sid: string, members: string[], roles?: Record<string, string>) { try { await B!.update('studios', sid, { members: members.slice(0, 12), ...(roles ? { roles } : {}) }); return true } catch { toast('저장하지 못했어요.', 'err'); return false } },
+  async workSave(W: Draft, id?: string) {
+    const title = String(W.title || '').trim().slice(0, 40)
+    if (!title) { toast('작품 이름을 적어 주세요.', 'err'); return null }
+    if (!W.studio) { toast('올릴 스튜디오를 골라 주세요.', 'err'); return null }
+    let url = ''
+    if (W.kind === 'link') { url = String(W.url || '').trim(); if (!/^https:\/\//i.test(url)) { toast('링크는 https:// 로 시작해야 해요.', 'err'); return null } }
+    const code = W.kind === 'code' ? String(W.code || '') : ''
+    if (W.kind === 'code' && W.code != null) { if (code.trim().length < 20) { toast('코드를 넣어 주세요.', 'err'); return null } if (bytesOf(code) > ST_MAX) { toast('코드가 너무 커요 (최대 15MB).', 'err'); return null } }
+    const old = id ? S.works.find(x => x.id === id) : undefined
+    const o: any = { studio: W.studio, title, desc: String(W.desc || '').slice(0, 2000), cat: W.cat || 'game', tags: (W.tags || []).slice(0, 6), kind: W.kind, url, cover: W.cover, remix: W.remix !== false, pt: Math.max(0, Math.min(500, Math.round(+W.price || 0))), price: Math.max(0, Math.min(500, Math.round(+W.price || 0))) * 10, orig: !!W.orig, og: W.orig ? { since: String((W.og && W.og.since) || '').slice(0, 7), note: String((W.og && W.og.note) || '').slice(0, 400) } : null, updatedAt: now() }
+    // 스크린샷 최대 6장: 새 사진은 따로(workcode) 담고 작품 문서엔 짧은 참조만 남겨요 (문서 1MB 한도)
+    try { o.shots = await Promise.all((W.shots || []).filter(x => typeof x === 'string' && (x.startsWith('wc:') || (x.startsWith('data:image/') && x.length < 260000))).slice(0, 6).map(x => x.startsWith('data:') ? putImg(x) : x)) } catch { toast('스크린샷을 올리지 못했어요.', 'err'); return null }
+    if (W.kind === 'code' && W.code != null) o.size = bytesOf(code); else if (old) o.size = old.size || 0; else o.size = 0
+    // 오리지널 심사: 새로 신청하거나 반려된 뒤 다시 신청하면 '심사 중', 이미 승인된 건 그대로, 끄면 지워요
+    if (!W.orig) Object.assign(o, { ogSt: null, ogWhy: '' })
+    else if (!(old && old.orig && (old.ogSt === 'ok' || old.ogSt === 'wait'))) Object.assign(o, { ogSt: 'wait', ogWhy: '', ogAt: now() })
+    try {
+      if (id && old) {
+        const ver = (+(old.ver || 1)) + (W.note ? 1 : 0)
+        await B!.update('works', id, { ...o, ver, notes: W.note ? [{ v: ver, t: String(W.note).slice(0, 200), at: now() }, ...(old.notes || [])].slice(0, 20) : (old.notes || []) })
+        if (W.kind === 'code' && W.code != null) { const n = await putCode(id, old.by || S.uid!, code, old.parts || 1); await B!.update('works', id, { parts: n }).catch(() => {}) }
+        toast(W.note ? 'v' + ver + '로 업데이트했어요' : '작품을 고쳤어요', 'ok'); return id
+      }
+      const nid = await B!.add('works', { ...o, by: S.uid, likes: {}, stars: {}, plays: 0, pd: {}, ver: 1, notes: [{ v: 1, t: W.note || '첫 공개', at: now() }], createdAt: now(), pick: false, from: null })
+      if (W.kind === 'code') { const n = await putCode(nid, S.uid!, code, 0); await B!.update('works', nid, { parts: n }).catch(() => {}) }
+      toast('작품을 올렸어요! 크루가 STORE에서 바로 열 수 있어요', 'ok'); return nid
+    } catch { toast('올리지 못했어요. 연결을 확인해 주세요.', 'err'); return null }
+  },
+  async workDel(id: string) {
+    const w = S.works.find(x => x.id === id); if (!w) return
+    await B!.remove('works', id).catch(() => {}); B!.remove('workcode', id).catch(() => {})
+    for (let i = 1; i < (w.parts || 1); i++) B!.remove('workcode', id + '_p' + i).catch(() => {})
+    S.cms.filter(x => x.w === id).forEach(x => B!.remove('workcm', x.id).catch(() => {}))
+    toast('작품을 내렸어요', 'ok')
+  },
+  /* 로드맵 */
+  async rdSave(sid: string, x: Partial<Road>, quiet = false) {
+    const St = curS(sid); if (!St) return null
+    const t = String(x.t || '').trim().slice(0, 60); if (!t) { toast('계획 이름을 적어 주세요.', 'err'); return null }
+    const L: Road[] = Array.isArray(St.road) ? St.road : []; const old = L.find(y => y.id === x.id); const n = now()
+    const st = RD_OK.includes(x.st as string) ? x.st! : 'plan'
+    const it: any = { id: x.id || rid(), t, d: String(x.d || '').slice(0, 600), st, ph: st === 'test' ? (x.ph || 'alpha') : null, due: x.due || '', p: Math.max(0, Math.min(100, Math.round(+(x.p || 0)))), w: x.w || null, pub: x.pub !== false, fans: (old && old.fans) || {}, at: (old && old.at) || n, up: n, by: (old && old.by) || S.uid, who: (x.who || []).slice(0, 12), ck: (x.ck || []).filter(c => c && String(c.t).trim()).slice(0, 20).map(c => ({ t: String(c.t).slice(0, 80), ok: !!c.ok })), from: x.from || (old && old.from) || null,
+      rec: st === 'test' && !!x.rec, cap: Math.max(0, Math.min(99, +(x.cap || 0))), ts: (old && old.ts) || {}, tb: x.tb !== undefined ? x.tb : (old && old.tb) || null }
+    if (st === 'done') { it.p = 100; it.doneAt = (old && old.doneAt) || n } else delete it.doneAt
+    const road = old ? L.map(y => y.id === it.id ? it : y) : [...L, it]
+    try { await B!.update('studios', sid, { road }) } catch { toast('저장하지 못했어요.', 'err'); return null }
+    if (!quiet) toast(st === 'done' && (!old || old.st !== 'done') ? '완료! 보관함으로 옮겼어요' : old ? '로드맵을 고쳤어요' : '로드맵에 올렸어요', 'ok')
+    return it.id as string
+  },
+  async rdDel(sid: string, id: string) { const St = curS(sid); if (!St) return; await B!.update('studios', sid, { road: (St.road || []).filter((y: Road) => y.id !== id) }).catch(() => {}); toast('로드맵에서 지웠어요') },
+  async rdMove(sid: string, id: string, dir: number) { const St = curS(sid); if (!St) return; const L = [...(St.road || [])]; const i = L.findIndex((y: Road) => y.id === id), j = i + dir; if (i < 0 || j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; await B!.update('studios', sid, { road: L }).catch(() => {}) },
+  /** 테스트 빌드 올리기: 코드는 workcode 'tb_계획ID'에, 계획에는 정보만 */
+  async testBuild(sid: string, x: Road, o: { kind: 'code' | 'link'; code?: string; url?: string; note?: string }) {
+    try {
+      let tb: any
+      if (o.kind === 'code') { const code = String(o.code || ''); if (code.trim().length < 20) { toast('코드를 넣어 주세요.', 'err'); return false } if (bytesOf(code) > ST_MAX) { toast('코드가 너무 커요 (최대 15MB).', 'err'); return false } const parts = await putCode('tb_' + x.id, S.uid!, code, (x.tb && x.tb.parts) || 0); tb = { kind: 'code', size: bytesOf(code), parts, v: ((x.tb && x.tb.v) || 0) + 1, at: now(), note: String(o.note || '').slice(0, 120) } }
+      else { const url = String(o.url || '').trim(); if (!/^https:\/\//i.test(url)) { toast('https:// 주소를 넣어 주세요.', 'err'); return false } tb = { kind: 'link', url, v: ((x.tb && x.tb.v) || 0) + 1, at: now(), note: String(o.note || '').slice(0, 120) } }
+      const id = await space.rdSave(sid, { ...x, tb }, true); if (id) toast('테스트 빌드 v' + tb.v + '을(를) 올렸어요 · 테스터가 바로 열 수 있어요', 'ok'); return !!id
+    } catch { toast('올리지 못했어요.', 'err'); return false }
+  },
+  /* 피드백 */
+  /** 오리지널 심사 (운영진): 승인 · 반려(사유) */
+  async ogReview(w: Work, ok: boolean, why = '') { if (!S.isAdmin) { toast('운영진만 심사할 수 있어요.', 'err'); return false } try { await B!.update('works', w.id, { ogSt: ok ? 'ok' : 'no', ogWhy: ok ? '' : String(why).slice(0, 200), ogBy: S.uid, ogAt: now() }); toast(ok ? w.title + ' · 오리지널로 승인했어요' : '반려했어요 · 만든 사람에게 사유가 보여요', 'ok'); return true } catch { toast('저장하지 못했어요.', 'err'); return false } },
+  async fbDone(x: Comment, done: boolean) { try { await B!.update('workcm', x.id, { st: done ? 'done' : 'open' }); toast(done ? '반영 완료로 표시했어요' : '다시 열었어요', 'ok') } catch { toast('바꾸지 못했어요.', 'err') } },
+  async reply(x: Comment, t: string) { t = String(t || '').trim().slice(0, 300); if (!t) return false; await B!.add('workcm', { w: x.w, uid: S.uid, t, at: now(), re: x.id }); toast('답글을 남겼어요', 'ok'); return true },
+  /* 소식 (사진 · 글) */
+  async newsPost(sid: string, o: { ti: string; t: string; img?: string | null; iw?: number; ih?: number; lk?: string | null }) {
+    const ti = String(o.ti || '').trim().slice(0, 60), t = String(o.t || '').trim().slice(0, 1200)
+    if (!ti && !t && !o.img) { toast('제목이나 내용을 적어 주세요.', 'err'); return false }
+    try { const img = o.img ? (o.img.startsWith('data:') ? await putImg(o.img) : o.img) : null; await B!.add('workcm', { w: 'news:' + sid, uid: S.uid, ti, t: t || ti, img, iw: o.iw || null, ih: o.ih || null, lk: o.lk || null, at: now(), ups: {} }); toast('소식을 올렸어요 · STORE에 바로 나와요', 'ok'); return true }
+    catch { toast('올리지 못했어요. 사진이 너무 크면 줄여서 다시 해 주세요.', 'err'); return false }
+  },
+  /* 팀 채팅 · 아이디어 */
+  async say(sid: string, o: { t?: string; img?: string | null; iw?: number; ih?: number; idea?: boolean; re?: string | null }) {
+    const t = String(o.t || '').trim().slice(0, 600); if (!t && !o.img) return false
+    try { const img = o.img ? await putImg(o.img) : null; await B!.add('workcm', { w: 'team:' + sid, uid: S.uid, t: t || '[사진]', img, iw: o.iw || null, ih: o.ih || null, idea: !!o.idea, ...(o.re ? { rq: o.re } : {}), at: now(), ups: {} }); return true }
+    catch { toast('보내지 못했어요.', 'err'); return false }
+  },
+  /** 아이디어 → 로드맵 계획으로 */
+  async ideaToRoad(sid: string, x: Comment) { const id = await space.rdSave(sid, { t: x.t.slice(0, 60), d: '팀 채팅 아이디어에서 왔어요', st: 'plan', p: 0, pub: false, from: x.id }, true); if (id) toast('로드맵 계획으로 올렸어요 (비공개)', 'ok'); return id },
+}
+
+/* ══════════ 운영진 (THRE3RIC 설정 · 주문 처리 · 지급) ══════════
+   config/t3는 DKO 규칙상 운영진만 고쳐요. 다른 크루의 회원 문서도 운영진만 고칠 수 있어요. */
+const notify = (to: string, title: string, body = '') => B!.add('notifs', { to, kind: 't3', title, body, link: null, by: S.uid, createdAt: now() }).catch(() => {})
+export const admin = {
+  async saveCfg(patch: (c: T3Cfg) => T3Cfg) {
+    if (!S.isAdmin) { toast('운영진만 바꿀 수 있어요.', 'err'); return false }
+    const next = patch(S.cfg); set({ cfg: next })
+    try { await B!.set('config', 't3', JSON.parse(JSON.stringify(next))); return true } catch { toast('저장하지 못했어요.', 'err'); return false }
+  },
+  /** 충전 요청 승인: 입금 확인 → 그 크루에게 THRE3RIC COIN */
+  async approveTc(o: Order) {
+    const t = S.members[o.uid]; if (!t) { toast('회원을 찾지 못했어요.', 'err'); return false }
+    try {
+      await B!.update('members', o.uid, { tc: tcOf(t) + (o.tc || 0), tcLog: [{ at: now(), n: o.tc || 0, t: '충전 · ' + (o.won || 0).toLocaleString() + '원' }, ...((t.tcLog || []) as TcLog[])].slice(0, 30) })
+      await B!.update('orders', o.id, { status: 'done', doneAt: now(), by: (S.me && S.me.nick) || '운영진' })
+      notify(o.uid, 'THRE3RIC COIN ' + (o.tc || 0).toLocaleString() + ' 충전 완료', '입금이 확인됐어요 · 주문번호 ' + (o.code || '')); toast((o.nick || '크루') + ' 님에게 넣었어요', 'ok'); return true
+    } catch { toast('처리하지 못했어요.', 'err'); return false }
+  },
+  /** 교환 보내기: 쿠폰 번호 · 사진 · 안내를 주문에 적어요 (본인과 운영진만 봐요) · 재고 하나 줄이기 */
+  async sendGift(o: Order, gift: { code?: string; img?: string | null; note?: string }) {
+    try {
+      await B!.update('orders', o.id, { status: 'done', doneAt: now(), by: (S.me && S.me.nick) || '운영진', gift: { code: String(gift.code || '').slice(0, 120), img: gift.img || null, note: String(gift.note || '').slice(0, 300) } })
+      const id = o.item && o.item.id
+      if (id) await admin.saveCfg(c => ({ ...c, rw: { ...c.rw, items: c.rw.items.map(x => x.id === id && x.stock != null ? { ...x, stock: Math.max(0, x.stock - 1) } : x) } }))
+      notify(o.uid, '🎁 ' + ((o.item && o.item.name) || '상품') + ' 도착', 'TRICK REWARD 보관함에서 확인해요'); toast('보냈어요', 'ok'); return true
+    } catch { toast('처리하지 못했어요.', 'err'); return false }
+  },
+  /** 거절 · 반려 (교환이면 포인트를 돌려줘요) */
+  async reject(o: Order, why: string) {
+    try {
+      if (o.kind === 't3rw' && o.pts) { const t = S.members[o.uid]; if (t) { const r = rwOf(t); await B!.update('members', o.uid, { rw: { pts: r.pts + o.pts, all: r.all }, rwLog: [{ at: now(), n: o.pts, t: ((o.item && o.item.name) || '교환') + ' 반려 · 돌려받음' }, ...((t.rwLog || []) as TcLog[])].slice(0, 30) }) } }
+      await B!.update('orders', o.id, { status: 'reject', doneAt: now(), by: (S.me && S.me.nick) || '운영진', why: String(why || '').slice(0, 200) })
+      notify(o.uid, o.kind === 't3rw' ? ((o.item && o.item.name) || '교환') + ' 교환이 반려됐어요' : '충전 요청이 거절됐어요', (why || '') + (o.kind === 't3rw' ? ' · 포인트는 돌려 드렸어요' : '')); toast('처리했어요', 'ok'); return true
+    } catch { toast('처리하지 못했어요.', 'err'); return false }
+  },
+  /** 지급: THRE3RIC COIN 또는 TRICK 포인트 (이벤트 · 보상) */
+  async grant(uid: string, kind: 'tc' | 'pts', n: number, why: string) {
+    const t = S.members[uid]; n = Math.round(+n || 0); if (!t || !n) return false
+    try {
+      if (kind === 'tc') await B!.update('members', uid, { tc: Math.max(0, tcOf(t) + n), tcLog: [{ at: now(), n, t: why || '운영진 지급' }, ...((t.tcLog || []) as TcLog[])].slice(0, 30) })
+      else { const r = rwOf(t); await B!.update('members', uid, { rw: { pts: Math.max(0, r.pts + n), all: r.all + Math.max(0, n) }, rwLog: [{ at: now(), n, t: why || '운영진 지급' }, ...((t.rwLog || []) as TcLog[])].slice(0, 30) }) }
+      notify(uid, (kind === 'tc' ? 'THRE3RIC COIN ' : 'TRICK 포인트 ') + (n > 0 ? '+' : '') + n.toLocaleString(), why || '운영진이 보냈어요'); toast('보냈어요', 'ok'); return true
+    } catch { toast('보내지 못했어요.', 'err'); return false }
+  },
+}
+
+/* ═══ DKO 동작 — 예전 DKO와 같은 문서 모양으로 써요 ═══ */
+const vib = (p: number | number[]) => { try { navigator.vibrate?.(p) } catch { } }
+const stamp = () => { const m = S.me || ({} as Member); return { uid: S.uid, nick: m.nick || '크루원', pos: (m as any).pos || '올라운더', tier: (m as any).tier || '골드', div: (m as any).div || 3, admin: S.isAdmin } }
+export const dko = {
+  /** 채팅 보내기 (room: 'all' | 'rm:방ID') */
+  async send(room: string, text: string, x: { replyTo?: Msg['replyTo']; img?: string; w?: number; h?: number; shr?: any } = {}) {
+    text = String(text || '').trim().slice(0, 300); if (!text && !x.img) return false
+    try { await B!.add('messages', { ...stamp(), room, text: text || (x.img ? '[사진]' : ''), ...(x.replyTo ? { replyTo: x.replyTo } : {}), ...(x.img ? { img: x.img, w: x.w || 0, h: x.h || 0 } : {}), ...(x.shr ? { shr: x.shr } : {}), createdAt: msgNow() }); return true }
+    catch { toast('보내지 못했어요. 연결을 확인해 주세요.', 'err'); return false }
+  },
+  /** 반응: 같은 걸 다시 누르면 지워요 */
+  async react(m: Msg, e: string) { const cur = (m.reacts || {})[S.uid || '']; try { await B!.update('messages', m.id, { ['reacts.' + S.uid]: cur === e ? null : e }) } catch { toast('반응을 남기지 못했어요.', 'err') } },
+  async unsend(m: Msg) { try { await B!.update('messages', m.id, { deleted: true, text: '', sticker: null, poll: null, reacts: {} }); toast('메시지를 지웠어요') } catch { toast('지우지 못했어요.', 'err') } },
+  async roomMsgs(room: string) { try { return ((await B!.listWhere('messages', 'room', room, 500)) as Msg[]).sort((a, b) => a.createdAt - b.createdAt) } catch { return [] } },
+  async createRoom(name: string, desc: string, invite: string[]) { try { return await B!.add('rooms', { name: name.trim().slice(0, 24), desc: desc.trim().slice(0, 80), by: S.uid, byNick: (S.me || {} as any).nick, members: [S.uid, ...invite.filter(x => x && x !== S.uid)], createdAt: Date.now() }) } catch { toast('방을 만들지 못했어요.', 'err'); return null } },
+  /** 커뮤니티 */
+  async post(d: { ch: string; title: string; body: string; img?: string; shr?: any; flair?: string }) {
+    const t = d.title.trim().slice(0, 80), b = d.body.trim().slice(0, 3000); if (!t) { toast('제목을 적어 주세요.', 'err'); return null }
+    try { return await B!.add('cposts', { ch: d.ch, title: t, body: b, ...(d.img ? { imgs: [d.img] } : {}), ...(d.shr ? { shr: d.shr } : {}), ...(d.flair ? { flair: d.flair } : {}), uid: S.uid, nick: (S.me || {} as any).nick, votes: {}, nc: 0, createdAt: Date.now() }) } catch { toast('글을 올리지 못했어요.', 'err'); return null }
+  },
+  async vote(p: CPost, v: 1 | -1) { const cur = (p.votes || {})[S.uid || ''] || 0; navigator.vibrate?.(6); try { await B!.update('cposts', p.id, { ['votes.' + S.uid]: cur === v ? null : v }) } catch { toast('추천하지 못했어요.', 'err') } },
+  async comments(post: string) { try { return (await B!.listWhere('ccomments', 'post', post, 400)).sort((a: any, b: any) => a.createdAt - b.createdAt) } catch { return [] } },
+  async comment(p: CPost, text: string, parent?: string) {
+    text = String(text || '').trim().slice(0, 1000); if (!text) return false
+    try { await B!.add('ccomments', { post: p.id, ch: p.ch, uid: S.uid, nick: (S.me || {} as any).nick, text, ...(parent ? { parent } : {}), votes: {}, createdAt: Date.now() }); await B!.inc('cposts', p.id, 'nc', 1).catch(() => {}); return true } catch { toast('댓글을 달지 못했어요.', 'err'); return false }
+  },
+  /** 파티 (parties): 참가자 목록에 내 도장을 넣고 빼요 */
+  async openParty(f: { title: string; mode: string; maxMembers: number; roles: Record<string, number>; lo?: string; hi?: string }) {
+    try { return await B!.add('parties', { ...f, title: f.title.trim().slice(0, 40), any: false, uid: S.uid, hostNick: (S.me || {} as any).nick, participants: [stamp()], createdAt: Date.now() }) } catch { toast('파티를 열지 못했어요.', 'err'); return null }
+  },
+  async joinParty(p: any, on: boolean) {
+    const L = (p.participants || []).filter((x: any) => x.uid !== S.uid)
+    if (on && L.length >= (p.maxMembers || 5)) { toast('파티가 가득 찼어요.', 'err'); return }
+    try { await B!.update('parties', p.id, { participants: on ? [...L, stamp()] : L }); vib(on ? [6, 24, 10] : 6) } catch { toast('처리하지 못했어요.', 'err') }
+  },
+  async closeParty(p: any) { try { await B!.remove('parties', p.id); toast('파티를 닫았어요') } catch { toast('닫지 못했어요.', 'err') } },
+  async attend(ev: any, on: boolean) { const L = (ev.attendees || []).filter((x: any) => x.uid !== S.uid); try { await B!.update('events', ev.id, { attendees: on ? [...L, stamp()] : L }); vib(on ? [6, 24, 10] : 6) } catch { toast('처리하지 못했어요.', 'err') } },
+  async delPost(p: CPost) { try { await B!.remove('cposts', p.id); toast('글을 지웠어요'); return true } catch { toast('지우지 못했어요.', 'err'); return false } },
+}

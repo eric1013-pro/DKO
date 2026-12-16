@@ -1,0 +1,35 @@
+# DKO v40 · 올라오면 빌드해서 preview-가지이름 가지로 미리보기를 올려요. (main 교체는 완성 뒤에 따로)
+name: Build & Deploy
+on:
+  push:
+    branches: [v40]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 패키지 설치
+        run: npm install --no-audit --no-fund
+      - name: 빌드
+        run: npm run build
+      - name: gh-pages에 올리기
+        run: |
+          cp dist/index.html dist/404.html
+          cd dist
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "build ${GITHUB_SHA::7}"
+          T="preview-${GITHUB_REF_NAME}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:$T

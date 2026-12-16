@@ -96,6 +96,7 @@ function start(m: Member) {
   offs.push(B!.subWhere('notifs', 'to', m.id, r => set({ notifs: r.filter((n: any) => n.kind === 't3').sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40) })))
 }
 export async function login(id: string, pw: string) { const m = await B!.login(id, pw); start(m) }
+export async function signup(f: { nick: string; pw: string; pos: string; tier: string; div: number }) { const m = await B!.signup(f); start(m) }
 export async function logout() { offs.forEach(f => f()); offs = []; await B!.logout(); set({ boot: 'out', uid: null, me: null, works: [], studios: [], cms: [], stReady: false }) }
 
 let tid = 0

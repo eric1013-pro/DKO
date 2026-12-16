@@ -1,6 +1,7 @@
 // 데이터 연결: DKO와 같은 Firebase(overwatche3-6508d)의 같은 자리(artifacts/dko-overwatch-crew/public/data)를 읽고 써요.
 // 주소에 ?demo 를 붙이면 연결 없이 예시 데이터로 움직여요 (화면 확인 · 테스트용).
-import { accountKey, emailOf, padPw, isBanned, type Member } from './core'
+import { accountKey, emailOf, normKey, padPw, isBanned, type Member } from './core'
+const RESERVED = ['superthre3ric', 'admin', '운영진', 'dko']
 
 export type Unsub = () => void
 export interface Backend {
@@ -8,6 +9,8 @@ export interface Backend {
   uid: string | null
   restore(): Promise<Member | null>
   login(id: string, pw: string): Promise<Member>
+  /** 새 크루 가입 (예전 DKO와 같은 계정 · 회원 문서) */
+  signup(f: { nick: string; pw: string; pos: string; tier: string; div: number }): Promise<Member>
   logout(): Promise<void>
   sub(col: string, cb: (rows: any[]) => void): Unsub
   /** 한 칸이 값과 같은 문서만 (규칙상 본인 것만 읽을 수 있는 컬렉션: orders · notifs) */
@@ -62,6 +65,29 @@ export async function createFirebase(): Promise<Backend> {
       if (isBanned(m)) { await A.signOut(auth); throw new AuthErr('banned', '운영진이 이용을 잠시 제한했어요.') }
       B.uid = m.id; return m
     },
+    async signup(f) {
+      const nick = f.nick.normalize('NFC').trim(), key = normKey(nick)
+      if (!key || key.length < 2) throw new AuthErr('empty', '닉네임을 두 글자 이상 적어 주세요.')
+      if (String(f.pw).length < 4) throw new AuthErr('pw', '비밀번호는 4자 이상이에요.')
+      if (RESERVED.includes(key) || accountKey(nick) !== key) throw new AuthErr('reserved', '운영진 아이디라 쓸 수 없어요.')
+      try { if ((await F.getDoc(ref('accounts', encodeURIComponent(key)))).exists()) throw new AuthErr('taken', '이미 가입한 닉네임이에요. 로그인해 주세요.') }
+      catch (e: any) { if (e instanceof AuthErr) throw e; throw new AuthErr('network', '연결이 불안정해요. 잠시 뒤 다시 해 주세요.') }
+      let cred: any
+      try { cred = await A.createUserWithEmailAndPassword(auth, emailOf(key), padPw(f.pw)) }
+      catch (e: any) {
+        if (e && e.code !== 'auth/email-already-in-use') throw new AuthErr('network', '가입하지 못했어요. 잠시 뒤 다시 해 주세요.')
+        // 운영진이 지운 계정: 같은 비밀번호면 그 자리에서 다시 가입
+        try { cred = await A.signInWithEmailAndPassword(auth, emailOf(key), padPw(f.pw)) } catch { throw new AuthErr('taken', '이미 쓰는 닉네임이에요.') }
+        if (await getMember(cred.user.uid)) { await A.signOut(auth); throw new AuthErr('taken', '이미 가입한 닉네임이에요. 로그인해 주세요.') }
+      }
+      const uid = cred.user.uid
+      // 정원 · 가입 막기 (config/server)
+      try { const sv: any = (await F.getDoc(ref('config', 'server'))).data() || {}; let why = ''; if (sv.closed) why = '지금은 가입을 받지 않아요.'; else if (sv.cap > 0 && (await F.getDocs(col('members'))).size >= sv.cap) why = '크루 정원이 다 찼어요.'; if (why) { try { await cred.user.delete() } catch { } await A.signOut(auth); throw new AuthErr('closed', why) } } catch (e: any) { if (e instanceof AuthErr) throw e }
+      await F.setDoc(ref('accounts', encodeURIComponent(key)), { uid, nick, createdAt: Date.now() })
+      const m: any = { uid, nick, loginId: nick, auth: 'member', pos: f.pos || '올라운더', tier: f.tier || '골드', div: f.div || 3, tiers: {}, coins: 50, bp: 0, mega: 1, owned: {}, pass: { s: 'S1', premium: false, f: [], p: [] }, mostHeroes: [], playTime: '', bio: '', crewRank: '신입 대깨옵', joinedAt: Date.now(), lastSeen: Date.now(), needEd: 1 }
+      await F.setDoc(ref('members', uid), m)
+      B.uid = uid; return { ...m, id: uid }
+    },
     async logout() { await A.signOut(auth); B.uid = null },
     sub: (c, cb) => F.onSnapshot(col(c), s => cb(s.docs.map(d => ({ ...(d.data() as any), id: d.id }))), () => cb([])),
     subWhere: (c, f, v, cb) => F.onSnapshot(F.query(col(c), F.where(f, '==', v)), s => cb(s.docs.map(d => ({ ...(d.data() as any), id: d.id }))), () => cb([])),
@@ -93,6 +119,7 @@ export function createDemo(seed: () => Record<string, any[]>, me: Member): Backe
     mode: 'demo', uid: null,
     async restore() { if (sessionStorage.getItem('e3-demo-out')) return null; B.uid = me.id; return data.members.find(x => x.id === me.id) },
     async login() { sessionStorage.removeItem('e3-demo-out'); B.uid = me.id; return data.members.find(x => x.id === me.id) },
+    async signup(f) { sessionStorage.removeItem('e3-demo-out'); B.uid = me.id; const m = data.members.find(x => x.id === me.id); Object.assign(m, { nick: f.nick, pos: f.pos, tier: f.tier, div: f.div }); return m },
     async logout() { sessionStorage.setItem('e3-demo-out', '1'); B.uid = null },
     sub(c, cb) { (subs[c] = subs[c] || new Set()).add(cb); later(() => cb((data[c] || []).map(x => ({ ...x })))); return () => subs[c].delete(cb) },
     subWhere(c, f, v, cb) { return B.sub(c, r => cb(r.filter(x => x[f] === v))) },

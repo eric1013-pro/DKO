@@ -208,11 +208,12 @@ type TI = { k: string; l: string; ic: string; on: boolean; go: () => void }
 function TabBar({ world, tab, stab, dtab }: { world: World; tab: StoreTab; stab: SpaceTab; dtab: DkoTab }) {
   const nav = useContext(NavCtx)
   const items: TI[] = world === 'dko'
-    ? [{ k: 'chat', l: '채팅', ic: 'chat', on: dtab === 'chat', go: () => nav.setDTab('chat') }, { k: 'comm', l: '커뮤니티', ic: 'users', on: dtab === 'comm', go: () => nav.setDTab('comm') }, { k: 'play', l: '플레이', ic: 'swords', on: dtab === 'play', go: () => nav.setDTab('play') }, { k: 'shop', l: '상점', ic: 'bag', on: dtab === 'shop', go: () => nav.setDTab('shop') }]
+    ? [{ k: 'chat', l: '채팅', ic: 'chat', on: dtab === 'chat', go: () => nav.setDTab('chat') }, { k: 'comm', l: '커뮤니티', ic: 'users', on: dtab === 'comm', go: () => nav.setDTab('comm') }, { k: 'play', l: '플레이', ic: 'swords', on: dtab === 'play', go: () => nav.setDTab('play') }, { k: 'shop', l: '상점', ic: 'bag', on: dtab === 'shop', go: () => nav.setDTab('shop') }, { k: 'all', l: '전체', ic: 'grid', on: dtab === 'all', go: () => nav.setDTab('all') }]
     : world === 'store'
     ? [{ k: 'today', l: '탐색', ic: 'compass', on: tab === 'today', go: () => nav.setTab('today') }, { k: 'apps', l: '앱', ic: 'grid', on: tab === 'apps', go: () => nav.setTab('apps') }, { k: 'games', l: '게임', ic: 'game', on: tab === 'games', go: () => nav.setTab('games') }, { k: 'search', l: '검색', ic: 'search', on: tab === 'search', go: () => nav.setTab('search') }]
     : [{ k: 'works', l: '작품', ic: 'box', on: stab === 'works', go: () => nav.setSTab('works') }, { k: 'road', l: '로드맵', ic: 'road', on: stab === 'road', go: () => nav.setSTab('road') }, { k: 'team', l: '콜라보', ic: 'collab', on: stab === 'team', go: () => nav.setSTab('team') }, { k: 'stats', l: '분석', ic: 'chart', on: stab === 'stats', go: () => nav.setSTab('stats') }]
-  const side: TI = world === 'dko' ? { k: 'all', l: '전체', ic: 'grid', on: dtab === 'all', go: () => nav.setDTab('all') } : world === 'store' ? { k: 'space', l: '스페이스', ic: 'orbit', on: false, go: () => nav.goSpace() } : { k: 'store', l: '스토어', ic: 'bag', on: false, go: () => nav.goStore() }
+  // DKO는 다섯 칸이 한 막대에 (옆 버튼 없음). STORE · SPACE는 옆 버튼으로 서로 오가요
+  const side: TI | null = world === 'dko' ? null : world === 'store' ? { k: 'space', l: '스페이스', ic: 'orbit', on: false, go: () => nav.goSpace() } : { k: 'store', l: '스토어', ic: 'bag', on: false, go: () => nav.goStore() }
   const cur = world === 'dko' ? dtab : world === 'store' ? tab : stab
   const wrap = useRef<HTMLElement>(null)
   const rects = useRef<Record<string, DOMRect>>({}), lastWorld = useRef(world)
@@ -236,9 +237,9 @@ function TabBar({ world, tab, stab, dtab }: { world: World; tab: StoreTab; stab:
   // 줄어들 때 첫 프레임부터 움직이도록 지금 막대 너비를 max-width 시작값으로 잡아 둬요
   useLayoutEffect(() => {
     const W = wrap.current; if (!W) return
-    const f = () => { const row = W.firstElementChild as HTMLElement | null; if (row) W.style.setProperty('--tbw', Math.max(120, row.clientWidth - 72) + 'px') }
+    const f = () => { const row = W.firstElementChild as HTMLElement | null; if (row) W.style.setProperty('--tbw', Math.max(120, row.clientWidth - (getState().world === 'dko' ? 0 : 72)) + 'px') }
     f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f)
-  }, [])
+  }, [world])
   useLayoutEffect(() => {
     const W = wrap.current; if (!W) return
     const els = [...W.querySelectorAll<HTMLElement>('[data-k]')]
@@ -266,10 +267,10 @@ function TabBar({ world, tab, stab, dtab }: { world: World; tab: StoreTab; stab:
           </button>
         ))}
       </div>
-      <button key={'side-' + side.k} data-k={side.k} type="button" aria-label={side.l} onClick={() => { vib(8); side.go() }}
+      {side && <button key={'side-' + side.k} data-k={side.k} type="button" aria-label={side.l} onClick={() => { vib(8); side.go() }}
         aria-pressed={side.on} className={cx('tb tb-side rim pointer-events-auto relative grid shrink-0 place-items-center rounded-hero', side.on ? 'is-on text-[var(--c-lenstx)]' : 'text-tx', mini && 'mini')}>
         <span className="tb-ic flex flex-col items-center gap-[3px]"><Ic n={side.ic} s={23} fill={side.on} /><span className="tb-l text-[10.5px] font-bold">{side.l}</span></span>
-      </button>
+      </button>}
       </div>
     </nav>
   )

@@ -8,6 +8,7 @@ import { Mascot } from './Mascot'
 import { Morph, useMorph, useMorphClose } from './morph'
 import { GlassButton, GlassCard, GlassLayer, GlassLens, GlassSlideToConfirm } from '@/components/liquid-glass'
 import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { pfpAv, pfpSrc } from '@/lib/pixel'
 import { Switch as GSwitch } from '@/components/liquid-glass/controls/Switch'
 
 export const cx = (...a: (string | false | null | undefined | 0)[]) => a.filter(Boolean).join(' ')
@@ -127,12 +128,16 @@ const AV_COL = ['#1579E6', '#EC4899', '#22D3EE', '#8B5CF6', '#F59E0B', '#10B981'
 /** 크루 얼굴: 프로필 사진이 있으면 사진, 없으면 닉네임 첫 글자 */
 export function Avatar({ m, uid, size = 36, ring }: { m?: Partial<Member> | null; uid?: string; size?: number; ring?: boolean }) {
   const members = useStore(s => s.members), me = useStore(s => s.me)
-  const M = m || (uid ? (me && me.id === uid ? me : members[uid]) : null) || {}
+  const M0: any = m || (uid ? (me && me.id === uid ? me : members[uid]) : null) || {}
+  // 글 · 메시지엔 {id, nick}만 있어서, 회원 문서가 있으면 그쪽(사진 · 픽셀 캐릭터)을 써요
+  const M: any = (M0.id && !M0.pfp && !M0.e3pic && ((me && me.id === M0.id) ? me : members[M0.id])) || M0
   const nick = M.nick || '크루'
+  let px: string | null = null
+  if (!M.e3pic && M.pfp && M.pfp !== 'letter') { try { const a = pfpAv(M); if (a) px = pfpSrc(a) } catch { px = null } }
   const c = AV_COL[[...String(M.id || nick)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AV_COL.length]
   return (
     <span className={cx('relative inline-grid shrink-0 place-items-center overflow-hidden font-black text-white', ring && 'ring-2 ring-bg')} style={{ width: size, height: size, borderRadius: Math.round(size * 0.38), background: `linear-gradient(160deg, ${c}, color-mix(in oklab, ${c} 55%, black))`, fontSize: size * 0.42 }}>
-      {M.e3pic ? <img src={M.e3pic} alt="" className="size-full object-cover" draggable={false} /> : nick.slice(0, 1)}
+      {M.e3pic ? <img src={M.e3pic} alt="" className="size-full object-cover" draggable={false} /> : px ? <img src={px} alt="" className="av-px size-full" draggable={false} /> : nick.slice(0, 1)}
     </span>
   )
 }

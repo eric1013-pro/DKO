@@ -161,7 +161,7 @@ function Step({ n, t }: { n: number; t: string }) {
 }
 const copy = (t: string, what: string) => { navigator.clipboard?.writeText(t).then(() => toast(what + '를 복사했어요', 'ok')).catch(() => {}); vib(6) }
 /** 입금 계좌 카드 (src/config/bank.ts) */
-function BankCard({ compact }: { compact?: boolean }) {
+export function BankCard({ compact }: { compact?: boolean }) {
   return (
     <div className={cx('bank-card relative mt-2.5 overflow-hidden rounded-[18px] p-3.5 text-white', compact && 'py-3')}>
       <span aria-hidden className="bank-shine" />

@@ -8,6 +8,7 @@ import { createFirebase, createDemo } from './backend'
 import { day, price, tcOf, rwOf, cfgOf, OFF_STUDIO, OFF_WORKS, type T3Cfg, type Order, type RwItem, type TcPack, type TcLog, type Comment, type Member, type Road, type Studio, type Work } from './core'
 import { demoSeed, DEMO_ME } from './demo'
 import { msgNow, seeMsg, type CPost, type Msg, type Room } from './dko'
+import { MEGA_SECS, PASS_PRICE, PASS_TRACK, SEASON0, applyRw, dropCnt, passOf, rollDrop, tierOf, DROP_KINDS, DROP_PITY, DROP_TAPS, type Season, type Rw } from './shop'
 
 export type World = 'dko' | 'store' | 'space'
 export type Theme = 'system' | 'dark' | 'light'
@@ -37,12 +38,14 @@ export type State = {
   channels: any[]
   parties: any[]
   events: any[]
+  dOrders: any[]
+  season: Season
   dkoReady: boolean
 }
 // 시작 세계: 처음엔 언제나 DKO. ?store · #/app/ · #/t3pay 는 STORE, ?space · #/space/… 는 SPACE로 열어요
 const startWorld = (): World => { try { const p = location.pathname, q = location.search, h = location.hash; if (/[?&]store\b/.test(q) || h.startsWith('#/app/') || h.startsWith('#/t3pay')) return 'store'; if (/\/space(\/|$)/.test(p) || /[?&]space\b/.test(q) || /^#\/space\//.test(h)) return 'space'; return 'dko' } catch { return 'dko' } }
 const ls = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
-let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
+let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dOrders: [], season: SEASON0, dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
 const L = new Set<() => void>()
 const set = (p: Partial<State>) => { S = { ...S, ...p }; L.forEach(f => f()) }
 export const getState = () => S
@@ -84,7 +87,7 @@ function start(m: Member) {
   offs.push(B!.sub('members', r => { const o: Record<string, Member> = {}; r.forEach(x => (o[x.id] = x)); set({ members: o }) }))
   offs.push(B!.subDoc('members', m.id, x => x && set({ me: x })))
   offs.push(B!.subDoc('config', 't3', x => set({ cfg: cfgOf(x) })))
-  const ord = (r: Order[]) => set({ orders: r.filter(o => o.kind === 't3rw' || o.kind === 't3tc').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) })
+  const ord = (r: Order[]) => { const by = (a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0); set({ orders: r.filter(o => o.kind === 't3rw' || o.kind === 't3tc').sort(by), dOrders: r.filter((o: any) => o.kind === 'pass' || o.kind === 'dia' || o.kind === 'coin').sort(by) }) }
   offs.push(m.auth === 'admin' ? B!.sub('orders', ord) : B!.subWhere('orders', 'uid', m.id, ord))
   // DKO
   offs.push(B!.subRecent('messages', 'createdAt', 300, r => { r.forEach((x: Msg) => seeMsg(x.createdAt)); set({ msgs: r, dkoReady: true }) }))
@@ -93,6 +96,7 @@ function start(m: Member) {
   offs.push(B!.sub('channels', r => set({ channels: r })))
   offs.push(B!.subRecent('parties', 'createdAt', 40, r => set({ parties: r.reverse() })))
   offs.push(B!.subRecent('events', 'createdAt', 60, r => set({ events: r })))
+  offs.push(B!.subDoc('config', 'season', d => set({ season: d && d.id && d.end ? { id: d.id, name: d.name || d.id, title: d.title || '', end: +d.end } : SEASON0 })))
   offs.push(B!.subWhere('notifs', 'to', m.id, r => set({ notifs: r.filter((n: any) => n.kind === 't3').sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40) })))
 }
 export async function login(id: string, pw: string) { const m = await B!.login(id, pw); start(m) }
@@ -382,6 +386,7 @@ export const admin = {
 
 /* ═══ DKO 동작 — 예전 DKO와 같은 문서 모양으로 써요 ═══ */
 const vib = (p: number | number[]) => { try { navigator.vibrate?.(p) } catch { } }
+const rwLabel = (r: Rw) => r.t === 'coin' ? (r.n || 0) + ' D-ot' : r.t === 'drop' ? 'D-ROP ' + r.n + '개' : r.t === 'mega' ? '확성기 ' + r.n + '개' : '보상'
 const stamp = () => { const m = S.me || ({} as Member); return { uid: S.uid, nick: m.nick || '크루원', pos: (m as any).pos || '올라운더', tier: (m as any).tier || '골드', div: (m as any).div || 3, admin: S.isAdmin } }
 export const dko = {
   /** 채팅 보내기 (room: 'all' | 'rm:방ID') */
@@ -417,5 +422,49 @@ export const dko = {
   },
   async closeParty(p: any) { try { await B!.remove('parties', p.id); toast('파티를 닫았어요') } catch { toast('닫지 못했어요.', 'err') } },
   async attend(ev: any, on: boolean) { const L = (ev.attendees || []).filter((x: any) => x.uid !== S.uid); try { await B!.update('events', ev.id, { attendees: on ? [...L, stamp()] : L }); vib(on ? [6, 24, 10] : 6) } catch { toast('처리하지 못했어요.', 'err') } },
+  /* ── 상점 ── */
+  async claim(t: number, lane: 'f' | 'p') {
+    const SS = S.season; let got: Rw | null = null
+    const ok = await meMut((cur: any) => { const P = passOf(cur, SS), x = PASS_TRACK[t], r = x && x[lane]; if (!r || t > tierOf(cur) || P[lane].includes(t) || (lane === 'p' && !P.premium)) return null
+      got = r; const patch: any = { pass: { s: SS.id, premium: P.premium, f: lane === 'f' ? [...P.f, t] : P.f, p: lane === 'p' ? [...P.p, t] : P.p } }; applyRw(patch, cur, r); return patch })
+    if (ok && got) { vib([10, 40, 16]); toast(rwLabel(got) + ' 받았어요!', 'gold') }
+  },
+  async claimAll() {
+    const SS = S.season; let n = 0
+    const ok = await meMut((cur: any) => { const P = passOf(cur, SS), T = tierOf(cur), f = [...P.f], p = [...P.p], patch: any = {}
+      for (let t = 1; t <= T; t++) { const x = PASS_TRACK[t]!; if (x.f && !f.includes(t)) { f.push(t); applyRw(patch, cur, x.f); n++ } if (P.premium && x.p && !p.includes(t)) { p.push(t); applyRw(patch, cur, x.p); n++ } }
+      if (!n) return null; patch.pass = { s: SS.id, premium: P.premium, f, p }; return patch })
+    if (ok && n) { vib([10, 40, 16]); toast('보상 ' + n + '개를 모두 받았어요!', 'gold') }
+  },
+  /** D-ROP 열기: 결과를 먼저 정하고(화면은 바로), 저장은 뒤에서 */
+  async openDrop(kind: string) {
+    const me: any = S.me; if (!me || !(dropCnt(me, kind) > 0)) { toast('열 수 있는 드롭이 없어요.', 'err'); return null }
+    const res = rollDrop(me, kind), K = DROP_KINDS[kind] || DROP_KINDS.normal
+    const ok = await meMut((cur: any) => { if (!(dropCnt(cur, kind) > 0)) return null; const r = res.path[DROP_TAPS]
+      const patch: any = kind === 'normal' ? { drops: cur.drops - 1 } : { dropsK: { ...(cur.dropsK || {}), [kind]: dropCnt(cur, kind) - 1 } }
+      patch.dropPity = r >= 2 ? 0 : (cur.dropPity || 0) + 1; applyRw(patch, cur, res.rw); if (K.bp) patch.bp = (patch.bp != null ? patch.bp : cur.bp || 0) + K.bp
+      patch.stat = { ...(cur.stat || {}), drops: ((cur.stat || {}).drops || 0) + 1 }; return patch })
+    return ok ? res : null
+  },
+  async buyMega(n: number, price: number) {
+    const ok = await meMut((cur: any) => (cur.coins || 0) < price ? null : { coins: (cur.coins || 0) - price, mega: (cur.mega || 0) + n })
+    if (ok) { vib([8, 30, 12]); toast('확성기 ' + n + '개를 샀어요', 'ok') } else toast('D-ot이 모자라요.', 'err'); return ok
+  },
+  async useMega(text: string) {
+    text = text.trim().slice(0, 60); if (!text) return false
+    const ok = await meMut((cur: any) => (cur.mega || 0) < 1 ? null : { mega: (cur.mega || 0) - 1 })
+    if (!ok) { toast('확성기가 없어요. 상점에서 살 수 있어요.', 'err'); return false }
+    try { await B!.add('messages', { ...stamp(), room: 'all', text, mega: true, megaUntil: Date.now() + MEGA_SECS * 1000, createdAt: msgNow() }); toast('확성기를 외쳤어요! 60초 동안 걸려 있어요.', 'gold'); return true } catch { toast('보내지 못했어요.', 'err'); return false }
+  },
+  async diaToDot(d: number, n: number) {
+    const ok = await meMut((cur: any) => (cur.dia || 0) < d ? null : { dia: (cur.dia || 0) - d, coins: (cur.coins || 0) + n })
+    if (ok) { vib([10, 40, 10]); toast('D-iamond ' + d + '개 → D-ot ' + n.toLocaleString() + '개로 바꿨어요', 'ok') } else toast('D-iamond가 모자라요.', 'err'); return ok
+  },
+  /** 현금 결제 요청 (입금 → 운영진 확인): PREMIUM PASS · D-iamond 묶음 — 예전 DKO 주문과 같은 모양 */
+  async order(kind: 'pass' | 'dia', dep: string, pack?: { id: string; dia: number; bonus?: number; price: number; name: string }) {
+    const m: any = S.me || {}; const code = 'DKO-' + Math.random().toString(36).slice(2, 6).toUpperCase()
+    if (S.dOrders.some(o => o.uid === S.uid && o.kind === kind && o.status === 'pending')) { toast('이미 확인을 기다리는 요청이 있어요.', 'err'); return null }
+    try { await B!.add('orders', { uid: S.uid, nick: m.nick, depositor: dep || m.nick, code, kind, coins: 0, dia: pack ? pack.dia + (pack.bonus || 0) : 0, packId: pack ? pack.id : null, packName: pack ? pack.name : null, price: pack ? pack.price : PASS_PRICE, status: 'pending', createdAt: Date.now() }); return code } catch { toast('요청을 보내지 못했어요.', 'err'); return null }
+  },
   async delPost(p: CPost) { try { await B!.remove('cposts', p.id); toast('글을 지웠어요'); return true } catch { toast('지우지 못했어요.', 'err'); return false } },
 }

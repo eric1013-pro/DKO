@@ -609,3 +609,28 @@ input[type=range].rng::-moz-range-thumb { width: 26px; height: 26px; border: 0; 
 .dko-login { background: #0B132B; }
 .dko-logo { box-shadow: 0 24px 50px -20px rgba(217,119,6,.55), inset 0 0 0 1px rgba(255,255,255,.1); animation: logoFloat 5s ease-in-out infinite; }
 @keyframes logoFloat { 50% { transform: translateY(-5px); } }
+
+/* 상점: D-ROP · 패스 · D-iamond */
+.drop-card { background: linear-gradient(150deg, var(--k1), var(--k2)); box-shadow: 0 18px 34px -20px var(--k2), inset 0 1px 0 rgba(255,255,255,.25); isolation: isolate; }
+.drop-card::after { content: ''; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 34px; background: radial-gradient(circle, rgba(255,255,255,.35), transparent 70%); }
+.drop-card.off { filter: saturate(.35) brightness(.7); }
+.drop-card .drop-cap { filter: drop-shadow(0 10px 14px rgba(0,0,0,.3)); }
+.drop-ov { background: radial-gradient(70% 50% at 50% 45%, color-mix(in oklab, var(--r2) 55%, #0B132B), #05091A 80%); animation: fadeIn .3s ease both; touch-action: manipulation; user-select: none; }
+.drop-rays { position: absolute; left: 50%; top: 48%; width: 760px; height: 760px; margin: -380px 0 0 -380px; border-radius: 50%; opacity: .25; background: repeating-conic-gradient(from 0deg, color-mix(in oklab, var(--r1) 70%, transparent) 0 8deg, transparent 8deg 22deg); animation: raySpin 24s linear infinite; transition: opacity .6s; }
+.drop-rays.on { opacity: .6; }
+@keyframes raySpin { to { transform: rotate(360deg); } }
+.drop-rank { animation: rankIn .5s cubic-bezier(.3,1.5,.5,1) both; text-shadow: 0 0 28px var(--r1); }
+@keyframes rankIn { from { opacity: 0; transform: scale(.6) translateY(8px); } }
+.drop-shake { animation: capShake .42s cubic-bezier(.3,1.6,.5,1); }
+@keyframes capShake { 25% { transform: rotate(-9deg) scale(1.08); } 55% { transform: rotate(7deg) scale(.96); } 80% { transform: rotate(-3deg); } }
+.drop-reveal { animation: reveal .7s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes reveal { from { opacity: 0; transform: scale(.4) rotate(-12deg); } }
+.pass-cell { background: var(--c-card); box-shadow: inset 0 0 0 1px var(--c-line); transition: background-color .3s, box-shadow .3s; }
+.pass-cell.prem { background: color-mix(in oklab, #F2A33A 9%, var(--c-card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, #F2A33A 22%, transparent); }
+.pass-cell.can { box-shadow: inset 0 0 0 2px var(--c-acc), 0 10px 22px -14px var(--c-acc); animation: canPulse 2.4s ease-in-out infinite; }
+.pass-cell.got { opacity: .55; }
+@keyframes canPulse { 50% { box-shadow: inset 0 0 0 2px var(--c-acc), 0 10px 26px -10px var(--c-acc); } }
+.dia-hero { background: linear-gradient(145deg, #3A8DFF -10%, #1B3FA8 45%, #0B132B); box-shadow: 0 22px 44px -24px #3A8DFF; isolation: isolate; }
+.mega-bar { background: linear-gradient(135deg, #F0607E, #C8143E); box-shadow: 0 12px 26px -14px #F0607E; }
+@keyframes fadeIn { from { opacity: 0; } }
+.comp-bar.mega { box-shadow: inset 0 0 0 2px #F0607E, 0 16px 34px -18px #F0607E; }

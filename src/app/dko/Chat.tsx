@@ -23,7 +23,24 @@ export default function Chat() {
     <div className="flex h-full flex-col">
       <Head title="채팅" sub={online ? <span className="text-ok">● {online}명 접속 중</span> : undefined} />
       <RoomChips room={room} setRoom={setRoom} rooms={mine} />
+      <MegaBar msgs={msgs} />
       <Thread key={room} room={R ? room : 'all'} all={msgs} name={R ? R.name : 'DKO 메인 채팅'} />
+    </div>
+  )
+}
+
+/** 확성기: 60초 동안 채팅 맨 위에 걸려요 */
+function MegaBar({ msgs }: { msgs: Msg[] }) {
+  const [, tick] = useState(0)
+  const act = [...msgs].reverse().find(m => (m as any).mega && (m as any).megaUntil > Date.now())
+  useEffect(() => { if (!act) return; const t = setInterval(() => tick(n => n + 1), 1000); return () => clearInterval(t) }, [act && act.id])
+  if (!act) return null
+  const left = Math.max(0, Math.ceil(((act as any).megaUntil - Date.now()) / 1000))
+  return (
+    <div className="swap-in mx-4 mb-2 flex shrink-0 items-center gap-2.5 overflow-hidden rounded-btn px-3 py-2.5 text-white mega-bar">
+      <Ic n="megaphone" s={18} fill className="shrink-0" />
+      <span className="min-w-0 flex-1"><b className="block text-[11px] font-black opacity-80">{act.nick} 님의 확성기</b><span className="block truncate text-[14.5px] font-extrabold">{act.text}</span></span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-black/20 text-[13px] font-black tabular-nums">{left}</span>
     </div>
   )
 }
@@ -191,12 +208,14 @@ function Row({ ic, t, onClick, bad }: { ic: string; t: string; onClick: () => vo
 
 /** 입력창: 탭 바 바로 위에 떠 있는 유리 막대 */
 function Composer({ room, reply, clearReply, name }: { room: string; reply: Msg | null; clearReply: () => void; name: string }) {
-  const [t, setT] = useState('')
+  const [t, setT] = useState(''), [mega, setMega] = useState(false)
+  const nMega = useStore(s => +((s.me as any)?.mega || 0))
   const ta = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { if (reply) ta.current?.focus() }, [reply])
   const send = async () => {
     const v = t.trim(); if (!v) return
     setT(''); vib(6)
+    if (mega) { const ok = await dko.useMega(v); if (!ok) setT(v); else setMega(false); return }
     const ok = await dko.send(room, v, reply ? { replyTo: { id: reply.id, nick: reply.nick, text: (reply.text || '').slice(0, 60) } } : {})
     if (!ok) setT(v); else clearReply()
   }
@@ -204,10 +223,11 @@ function Composer({ room, reply, clearReply, name }: { room: string; reply: Msg 
     <div className="composer pointer-events-none absolute inset-x-0 z-20 px-3" style={{ bottom: 'calc(var(--sab) + 82px)' }}>
       <div className="pointer-events-auto mx-auto max-w-[480px]">
         {reply && <div className="swap-in mb-1.5 flex items-center gap-2 rounded-btn bg-[var(--c-sheet)] px-3 py-2 text-[12.5px] text-tx2 backdrop-blur-xl"><Ic n="reply" s={14} className="text-acctx" /><span className="min-w-0 flex-1 truncate"><b className="text-tx">{reply.nick}</b>에게 답장 · {reply.text}</span><button type="button" aria-label="답장 취소" onClick={clearReply} className="press grid size-6 place-items-center rounded-[7px] bg-fill"><Ic n="x" s={13} w={2.6} /></button></div>}
-        <div className="comp-bar rim flex items-end gap-2 rounded-[22px] p-1.5">
+        <div className={cx('comp-bar rim flex items-end gap-2 rounded-[22px] p-1.5', mega && 'mega')}>
+          {nMega > 0 && room === 'all' && <button type="button" aria-label="확성기" aria-pressed={mega} onClick={() => { setMega(v => !v); vib(6) }} className={cx('relative grid size-10 shrink-0 place-items-center rounded-[16px] transition-colors', mega ? 'bg-[#F0607E] text-white' : 'text-tx2')}><Ic n="megaphone" s={19} fill={mega} /><small className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-[5px] bg-[#F0607E] text-[9.5px] font-black text-white">{nMega}</small></button>}
           <textarea ref={ta} value={t} rows={1} onChange={e => { setT(e.target.value.slice(0, 300)); const el = e.target; el.style.height = 'auto'; el.style.height = Math.min(120, el.scrollHeight) + 'px' }}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !(e.nativeEvent as any).isComposing) { e.preventDefault(); send() } }}
-            placeholder={name + '에 보내기'} className="min-h-10 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15.5px] leading-snug text-tx outline-none placeholder:text-tx3" />
+            placeholder={mega ? '확성기로 외치기 (60자)' : name + '에 보내기'} className="min-h-10 flex-1 resize-none bg-transparent px-3 py-2.5 text-[15.5px] leading-snug text-tx outline-none placeholder:text-tx3" />
           <button type="button" aria-label="보내기" disabled={!t.trim()} onClick={send} className={cx('send-btn grid size-10 shrink-0 place-items-center rounded-[16px] transition-all duration-300', t.trim() ? 'on text-white' : 'text-tx3')}><Ic n="send" s={19} fill={!!t.trim()} /></button>
         </div>
       </div>

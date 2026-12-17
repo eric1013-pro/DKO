@@ -1,6 +1,7 @@
 // DKO 상점: 지갑 · PREMIUM PASS(시즌 20단계) · D-ROP(다섯 번 두드려 등급 올리기) · 확성기 · D-iamond(충전 · D-ot으로 바꾸기)
 // 모두 예전 DKO와 같은 회원 칸을 써서, 예전 앱에서 받은 보상 · 산 것이 그대로 이어져요.
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { dko, useStore } from '@/lib/store'
 import { tcOf } from '@/lib/core'
 import { BP_PER_TIER, DIA_PACKS, DOT_X, DROP_KINDS, DROP_R, DROP_TAPS, MEGA_PRICE, PASS_PRICE, PASS_TIERS, PASS_TRACK, bpOf, dropCnt, dropTotal, passOf, rwIc, rwText, tierOf, type Rw } from '@/lib/shop'
@@ -74,7 +75,7 @@ export default function Shop() {
           <Item ic="user" c="#5BC0DE" t="캐릭터 · 프로필 꾸미기" s="픽셀 캐릭터 데려오기 · 프로필 사진" onClick={() => nav.push({ k: 'closet' })}><Ic n="chevR" s={17} className="text-tx3" /></Item>
         </div>
       </section>
-      {drop && <DropOpen kind={drop} onClose={again => { const k = drop; setDrop(null); if (again) setTimeout(() => setDrop(k), 250) }} />}
+      {drop && createPortal(<DropOpen kind={drop} onClose={again => { const k = drop; setDrop(null); if (again) setTimeout(() => setDrop(k), 250) }} />, document.body)}
     </div>
   )
 }
@@ -112,11 +113,11 @@ function DropOpen({ kind, onClose }: { kind: string; onClose: (again: boolean) =
   const busy = useRef(false)
   useEffect(() => { if (busy.current) return; busy.current = true; dko.openDrop(kind).then(r => { if (!r) onClose(false); else setRes(r) }) }, [])
   const K = DROP_KINDS[kind]
-  if (!res) return <div className="drop-ov fixed inset-0 z-[80] grid place-items-center"><span className="spin size-8 rounded-[10px] border-[3px] border-white/30 border-t-white" /></div>
+  if (!res) return <div data-w="dko" className="drop-ov fixed inset-0 z-[80] grid place-items-center"><span className="spin size-8 rounded-[10px] border-[3px] border-white/30 border-t-white" /></div>
   const done = tap >= DROP_TAPS, cur = res.path[Math.min(tap, DROP_TAPS)], R = DROP_R[cur]
   const hit = () => { if (done) return; const up = res.path[tap + 1] > res.path[tap]; setTap(t => t + 1); setShake(n => n + 1); vib(up ? [10, 30, 20] : 12) }
   return (
-    <div className="drop-ov fixed inset-0 z-[80] flex flex-col items-center justify-center px-8" style={{ '--r1': R.c[0], '--r2': R.c[1] } as CSSProperties} onClick={hit}>
+    <div data-w="dko" className="drop-ov fixed inset-0 z-[80] flex flex-col items-center justify-center px-8" style={{ '--r1': R.c[0], '--r2': R.c[1] } as CSSProperties} onClick={hit}>
       <span aria-hidden className={cx('drop-rays', done && 'on')} />
       <small className="relative text-[12px] font-black tracking-[0.2em] text-white/70">{K.n}</small>
       <b key={R.k} className="drop-rank relative mt-2 text-[30px] font-black tracking-[0.08em] text-white">{R.e}</b>

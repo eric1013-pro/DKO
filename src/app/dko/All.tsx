@@ -15,7 +15,6 @@ export default function All() {
   const nav = useNav()
   const crew = useMemo(() => Object.values(members).filter(m => m.nick && !(m as any).banned).sort((a, b) => (+isOnline(b) - +isOnline(a)) || ((b.lastSeen || 0) - (a.lastSeen || 0))), [members])
   const on = crew.filter(m => isOnline(m)).length
-  const soon = (t: string, ic: string, d: string) => () => nav.push({ k: 'soon', t, ic, d })
   return (
     <div>
       <Head title="전체" />
@@ -38,19 +37,19 @@ export default function All() {
       </section>
 
       <Group t="놀거리" items={[
-        { ic: 'stairs', c: '#FF7A9A', t: '무한의 계단', s: '기록 인증 · 랭킹', go: soon('무한의 계단', 'stairs', '한 칸씩 올라가는 리듬 게임 · 주간 랭킹') },
-        { ic: 'target', c: '#5BC0DE', t: '에임 연습', s: '반응 속도 · 트래킹', go: soon('에임 연습', 'target', '반응 속도와 트래킹 연습') },
-        { ic: 'dice', c: '#F4C04A', t: '룰렛 · 주사위', s: '내전 맵 · 벌칙 정하기', go: soon('룰렛 · 주사위', 'dice', '맵 · 영웅 · 벌칙을 공평하게 정해요') },
-        { ic: 'music', c: '#A98BFF', t: '음악', s: '크루 플레이리스트', go: soon('음악', 'music', '같이 듣는 크루 플레이리스트') },
+        { ic: 'stairs', c: '#FF7A9A', t: '무한의 계단', s: '기록 인증 · 랭킹', go: () => nav.push({ k: 'game', g: 'stairs' }) },
+        { ic: 'target', c: '#5BC0DE', t: '에임 연습', s: '반응 속도 · 트래킹', go: () => nav.push({ k: 'game', g: 'aim' }) },
+        { ic: 'dice', c: '#F4C04A', t: '룰렛', s: '맵 · 영웅 · 벌칙 정하기', go: () => nav.push({ k: 'game', g: 'roulette' }) },
+        { ic: 'music', c: '#A98BFF', t: '음악', s: '크루 플레이리스트', go: () => nav.push({ k: 'music' }) },
       ]} />
       <Group t="금융" items={[
         { ic: 'chart', c: '#F0607E', t: '주식 TRK', s: 'THRE3RIC 주식 · 자동 시장', go: () => nav.push({ k: 'fin' }) },
         { ic: 'bank', c: '#4FD19C', t: '은행', s: 'D-ot 예금 · 만기 이자', go: () => nav.push({ k: 'fin' }) },
         { ic: 'coin', c: '#F2A33A', t: '코인 시장', s: '크루가 만든 코인', go: () => nav.push({ k: 'fin' }) },
-        { ic: 'megaphone', c: '#5B8CFF', t: '광고', s: '배너로 홍보하기', go: soon('광고', 'megaphone', '내 작품 · 이벤트를 배너로 알려요') },
+        { ic: 'megaphone', c: '#5B8CFF', t: '광고', s: '배너로 홍보하기', go: () => nav.push({ k: 'ads' }) },
       ]} />
       <Group t="DKO" items={[
-        { ic: 'rocket', c: '#F2A33A', t: '업데이트 소식', s: 'DKO 새 버전 이야기', go: soon('업데이트 소식', 'rocket', '업데이트 내역 · 운영진 공지') },
+        { ic: 'rocket', c: '#F2A33A', t: '업데이트 소식', s: 'DKO 새 버전 이야기', go: () => nav.push({ k: 'blog' }) },
         { ic: 'user', c: '#5BC0DE', t: '내 프로필', s: '사진 · 포지션 · 티어', go: () => nav.push({ k: 'me' }) },
         { ic: 'info', c: '#A7B6CC', t: '도움말', s: 'DKO · STORE · SPACE', go: () => nav.push({ k: 'help' }) },
         ...(isAdmin ? [{ ic: 'shield', c: '#F0607E', t: '운영', s: 'THRE3RIC 관리 · 심사', go: () => nav.push({ k: 't3admin' }) }] : []),

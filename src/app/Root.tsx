@@ -43,6 +43,7 @@ import All, { SoonPage } from './dko/All'
 import DuelPage from './dko/Duel'
 import EsportsPage from './dko/Esports'
 import FinancePage from './dko/Finance'
+import { AdsPage, GamePage, MusicPage, NewsPage } from './dko/Extra'
 
 const DKO_TABS: DkoTab[] = ['chat', 'comm', 'play', 'shop', 'all']
 const STORE_TABS: StoreTab[] = ['today', 'apps', 'games', 'search']
@@ -179,7 +180,7 @@ function Stack({ pages, onBack, world }: { pages: Page[]; onBack: () => void; wo
   return <>{pages.map((p, i) => (
     <PageFrame key={i + p.k + ((p as any).id || '')} depth={pages.length - 1 - i} onBack={onBack} world={world} fr={(p as any).fr}>
       {p.k === 'app' ? <AppPage id={p.id} buy={p.buy} /> : p.k === 'dev' ? <StudioPage id={p.id} sec={p.sec} /> : p.k === 'list' ? <ListPage title={p.title} ids={p.ids} rank={p.rank} />
-        : p.k === 'edit' ? <Editor id={p.id} step={p.step} /> : p.k === 'news' ? <NewsEditor /> : p.k === 'help' ? <Help topic={p.topic} /> : p.k === 'review' ? <Review /> : p.k === 'wallet' ? <WalletPage tab={p.tab} /> : p.k === 'reward' ? <Reward tab={p.tab} /> : p.k === 't3admin' ? <T3Admin tab={p.tab} /> : p.k === 'me' ? <MePage /> : p.k === 'post' ? <PostPage id={p.id} /> : p.k === 'write' ? <WritePage ch={p.ch} shr={p.shr} /> : p.k === 'room' ? <RoomPage id={p.id} /> : p.k === 'soon' ? <SoonPage t={p.t} ic={p.ic} d={p.d} /> : p.k === 'pass' ? <PassPage /> : p.k === 'duel' ? <DuelPage /> : p.k === 'es' ? <EsportsPage /> : p.k === 'fin' ? <FinancePage /> : p.k === 'dia' ? <DiaPage /> : <StudioEdit fresh={p.fresh} />}
+        : p.k === 'edit' ? <Editor id={p.id} step={p.step} /> : p.k === 'news' ? <NewsEditor /> : p.k === 'help' ? <Help topic={p.topic} /> : p.k === 'review' ? <Review /> : p.k === 'wallet' ? <WalletPage tab={p.tab} /> : p.k === 'reward' ? <Reward tab={p.tab} /> : p.k === 't3admin' ? <T3Admin tab={p.tab} /> : p.k === 'me' ? <MePage /> : p.k === 'post' ? <PostPage id={p.id} /> : p.k === 'write' ? <WritePage ch={p.ch} shr={p.shr} /> : p.k === 'room' ? <RoomPage id={p.id} /> : p.k === 'soon' ? <SoonPage t={p.t} ic={p.ic} d={p.d} /> : p.k === 'pass' ? <PassPage /> : p.k === 'duel' ? <DuelPage /> : p.k === 'es' ? <EsportsPage /> : p.k === 'fin' ? <FinancePage /> : p.k === 'blog' ? <NewsPage key={p.id || 'list'} id={p.id} /> : p.k === 'ads' ? <AdsPage /> : p.k === 'music' ? <MusicPage /> : p.k === 'game' ? <GamePage g={p.g} /> : p.k === 'dia' ? <DiaPage /> : <StudioEdit fresh={p.fresh} />}
     </PageFrame>
   ))}</>
 }

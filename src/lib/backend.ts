@@ -10,6 +10,8 @@ export interface Backend {
   restore(): Promise<Member | null>
   login(id: string, pw: string): Promise<Member>
   /** 새 크루 가입 (예전 DKO와 같은 계정 · 회원 문서) */
+  /** 파일 올리기 (Firebase Storage) → 내려받기 주소 */
+  upload?(path: string, f: Blob): Promise<string>
   signup(f: { nick: string; pw: string; pos: string; tier: string; div: number }): Promise<Member>
   logout(): Promise<void>
   sub(col: string, cb: (rows: any[]) => void): Unsub
@@ -88,6 +90,7 @@ export async function createFirebase(): Promise<Backend> {
       await F.setDoc(ref('members', uid), m)
       B.uid = uid; return { ...m, id: uid }
     },
+    async upload(path, f) { const S = await import('firebase/storage'); const st = S.getStorage(app); const r = S.ref(st, path); await S.uploadBytes(r, f, { contentType: (f as any).type || 'application/octet-stream' }); return await S.getDownloadURL(r) },
     async logout() { await A.signOut(auth); B.uid = null },
     sub: (c, cb) => F.onSnapshot(col(c), s => cb(s.docs.map(d => ({ ...(d.data() as any), id: d.id }))), () => cb([])),
     subWhere: (c, f, v, cb) => F.onSnapshot(F.query(col(c), F.where(f, '==', v)), s => cb(s.docs.map(d => ({ ...(d.data() as any), id: d.id }))), () => cb([])),

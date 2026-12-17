@@ -29,6 +29,7 @@ export type Page =
   | { k: 'pass' } | { k: 'dia' }
   | { k: 'duel' } | { k: 'es' }
   | { k: 'fin' }
+  | { k: 'blog'; id?: string } | { k: 'ads' } | { k: 'music' } | { k: 'game'; g: 'stairs' | 'aim' | 'roulette' }
 export type Nav = {
   tab: StoreTab; stab: SpaceTab; dtab: DkoTab
   setDTab: (t: DkoTab) => void

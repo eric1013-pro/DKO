@@ -10,6 +10,7 @@ import { GlassLens } from '@/components/liquid-glass'
 import Head from '../shared/Head'
 import PageHead from '../pages/PageHead'
 import { ShareCard, ago } from './common'
+import { AdCard } from './Extra'
 
 /** 채널: 예전 DKO의 기본 채널 (공식 블로그형 채널은 [전체]의 소식에서 봐요) */
 export const CHS: { id: string; n: string; ic: string; c: string; flairs?: string[] }[] = [
@@ -24,7 +25,8 @@ const chOf = (id: string) => CHS.find(c => c.id === id) || { id, n: id, ic: 'has
 const hot = (p: CPost) => { const age = (Date.now() - p.createdAt) / 3600000; return (voteSum(p.votes) * 2 + (p.nc || 0) + 1) / Math.pow(age + 2, 1.35) }
 
 export default function Comm() {
-  const posts = useStore(s => s.cposts)
+  const posts = useStore(s => s.cposts), adreq = useStore(s => s.adreq)
+  const ads = adreq.filter(r => r.status === 'live' && (r.start || 0) <= Date.now() && (r.end || 0) > Date.now() && r.ad)
   const nav = useNav()
   const [ch, setCh] = useState<string>(() => sessionStorage.getItem('dko-ch') || 'all')
   const [sort, setSort] = useState<'hot' | 'new'>('hot')
@@ -39,7 +41,7 @@ export default function Comm() {
         <Btn v="acc" size="md" className="act-btn !h-[38px] !rounded-[12px] !px-3.5 !text-[13.5px]" icon={<Ic n="edit" s={16} />} onClick={() => nav.push({ k: 'write', ch: ch === 'all' ? 'free' : ch })}>글쓰기</Btn>
       </div>
       <div className="flex flex-col gap-2.5 px-4">
-        {L.length ? L.map((p, i) => <PostCard key={p.id} p={p} i={i} />) : <div className="card mt-2 flex flex-col items-center rounded-card px-6 py-10 text-center"><span className="grid size-14 place-items-center rounded-[18px] bg-accsoft text-acctx"><Ic n="edit" s={26} /></span><b className="mt-3 text-[16px] text-tx">아직 글이 없어요</b><p className="mt-1 text-[13px] text-tx2">첫 글을 남겨 보세요.</p></div>}
+        {L.length ? L.map((p, i) => <PostCard key={p.id} p={p} i={i} />).flatMap((el, i) => (i + 1) % 6 === 0 && ads[Math.floor(i / 6) % Math.max(1, ads.length)] ? [el, <AdCard key={'ad' + i} ad={ads[Math.floor(i / 6) % ads.length].ad} />] : [el]) : <div className="card mt-2 flex flex-col items-center rounded-card px-6 py-10 text-center"><span className="grid size-14 place-items-center rounded-[18px] bg-accsoft text-acctx"><Ic n="edit" s={26} /></span><b className="mt-3 text-[16px] text-tx">아직 글이 없어요</b><p className="mt-1 text-[13px] text-tx2">첫 글을 남겨 보세요.</p></div>}
       </div>
     </div>
   )

@@ -109,6 +109,7 @@ const D: Record<string, (p: P) => ReactNode> = {
   down2: ({ f }) => <path d="M12 19.5 4.5 11H9V4.5h6V11h4.5z" fill={F(f)} />,
   comment: ({ f }) => <path d={'M5 4.5h14a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2h-7.5L7 20.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z'} fill={F(f)} />,
   megaphone: ({ f }) => <><path d="M4 10v4a1 1 0 0 0 1 1h2l8 4.5V4.5L7 9H5a1 1 0 0 0-1 1z" fill={F(f)} /><path d="M18.5 9.5a3.5 3.5 0 0 1 0 5M8 15l1 4.5" /></>,
+  pause: ({ f }) => <><path d={SQ(6, 4.5, 4, 15, 1.6)} fill={F(f)} /><path d={SQ(14, 4.5, 4, 15, 1.6)} fill={F(f)} /></>,
   gem: ({ f }) => <><path d="M6.5 3.8h11l4 5.2L12 20.5 2.5 9z" fill={F(f)} /><path d="M2.5 9h19M8.6 3.8 7.2 9 12 20.5 16.8 9l-1.4-5.2" {...(f ? CUT : {})} /></>,
   bolt: ({ f }) => <path d="M13 2.8 5 13.5h6l-1 7.7 8-10.7h-6z" fill={F(f)} />,
   target: ({ f }) => <><circle cx="12" cy="12" r="8.5" fill={F(f)} /><circle cx="12" cy="12" r="4.6" {...(f ? CUT : {})} /><circle cx="12" cy="12" r="1.2" fill="currentColor" {...(f ? CUT : {})} /></>,

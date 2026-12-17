@@ -639,3 +639,16 @@ input[type=range].rng::-moz-range-thumb { width: 26px; height: 26px; border: 0; 
 .todo-row { background: linear-gradient(135deg, color-mix(in oklab, var(--c-acc) 13%, var(--c-card)), var(--c-card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-acc) 28%, transparent); }
 .fin-hero { background: linear-gradient(145deg, #13804A -20%, #12324A 45%, #0B132B); box-shadow: 0 24px 44px -26px #13804A, inset 0 0 0 1px rgba(255,255,255,.1); isolation: isolate; }
 .coin-logo { background: linear-gradient(150deg, hsl(var(--h) 70% 55%), hsl(calc(var(--h) + 40) 70% 30%)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.news-hero { position: relative; isolation: isolate; background: linear-gradient(145deg, #D97706 -20%, #7A3A08 40%, #1C2541); box-shadow: 0 24px 44px -26px #D97706; }
+.ad-card { isolation: isolate; background: linear-gradient(150deg, var(--a1), var(--a2)); box-shadow: 0 18px 34px -22px var(--a2), inset 0 1px 0 rgba(255,255,255,.2); }
+.ad-card::after { content: ''; position: absolute; right: -40px; top: -50px; width: 150px; height: 150px; border-radius: 48px; background: radial-gradient(circle, rgba(255,255,255,.3), transparent 70%); z-index: -1; }
+.music-hero { background: linear-gradient(145deg, #A98BFF -20%, #3A2B6A 45%, #0B132B); box-shadow: 0 24px 44px -26px #A98BFF; isolation: isolate; }
+.song-row { background: var(--c-card); box-shadow: inset 0 0 0 1px var(--c-line); transition: background-color .3s; }
+.song-row.on { background: var(--c-accsoft); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-acc) 40%, transparent); }
+.game-box { background: radial-gradient(80% 60% at 50% 0%, #3A506B, #1C2541 55%, #0B132B); box-shadow: inset 0 0 0 1px rgba(244,214,176,.1); }
+.game-btn { background: var(--c-card); box-shadow: inset 0 0 0 1px var(--c-line), 0 10px 22px -16px #000; display: grid; place-items: center; }
+.game-btn:active { background: var(--c-accsoft); }
+.aim-tg { border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, #D97706 19% 40%, #fff 41% 58%, #D97706 59% 100%); box-shadow: 0 0 0 2px rgba(255,255,255,.4), 0 10px 20px -8px #D97706; animation: tgIn .18s cubic-bezier(.3,1.6,.5,1) both; pointer-events: none; }
+@keyframes tgIn { from { transform: scale(.3); opacity: 0; } }
+.roul { background: conic-gradient(#D97706 0 30deg, #1C2541 30deg 60deg, #5BC0DE 60deg 90deg, #3A506B 90deg 120deg, #F4D6B0 120deg 150deg, #1C2541 150deg 180deg, #D97706 180deg 210deg, #3A506B 210deg 240deg, #5BC0DE 240deg 270deg, #1C2541 270deg 300deg, #F4D6B0 300deg 330deg, #3A506B 330deg 360deg); box-shadow: 0 24px 50px -24px #000, inset 0 0 0 6px rgba(255,255,255,.12); }
+.roul::before { content: ''; position: absolute; top: -14px; left: 50%; margin-left: -9px; border: 9px solid transparent; border-top: 16px solid #F4D6B0; }

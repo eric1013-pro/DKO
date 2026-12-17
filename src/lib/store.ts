@@ -48,12 +48,14 @@ export type State = {
   fin: any[]
   fincoins: any[]
   finnews: any[]
+  adreq: any[]
+  adsprog: any
   dkoReady: boolean
 }
 // 시작 세계: 처음엔 언제나 DKO. ?store · #/app/ · #/t3pay 는 STORE, ?space · #/space/… 는 SPACE로 열어요
 const startWorld = (): World => { try { const p = location.pathname, q = location.search, h = location.hash; if (/[?&]store\b/.test(q) || h.startsWith('#/app/') || h.startsWith('#/t3pay')) return 'store'; if (/\/space(\/|$)/.test(p) || /[?&]space\b/.test(q) || /^#\/space\//.test(h)) return 'space'; return 'dko' } catch { return 'dko' } }
 const ls = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
-let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dOrders: [], season: SEASON0, duels: [], esm: [], fin: [], fincoins: [], finnews: [], dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
+let S: State = { boot: 'loading', mode: null, uid: null, me: null, isAdmin: false, works: [], studios: [], cms: [], members: {}, toast: null, stReady: false, cfg: cfgOf(null), orders: [], notifs: [], msgs: [], rooms: [], cposts: [], channels: [], parties: [], events: [], dOrders: [], season: SEASON0, duels: [], esm: [], fin: [], fincoins: [], finnews: [], adreq: [], adsprog: { price: 500, days: 7, on: true }, dkoReady: false, world: startWorld(), theme: (ls('e3-theme') as Theme) || 'dark', sid: ls('e3-sid') }
 const L = new Set<() => void>()
 const set = (p: Partial<State>) => { S = { ...S, ...p }; L.forEach(f => f()) }
 export const getState = () => S
@@ -109,8 +111,13 @@ function start(m: Member) {
   offs.push(B!.sub('fin', r => set({ fin: r })))
   offs.push(B!.sub('fincoins', r => set({ fincoins: r })))
   offs.push(B!.subRecent('finnews', 't', 40, r => set({ finnews: r.reverse() })))
+  offs.push(B!.sub('adreq', r => set({ adreq: r.sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)) })))
+  offs.push(B!.subDoc('config', 'adsprog', d => set({ adsprog: { price: 500, days: 7, on: true, ...(d || {}) } })))
   offs.push(B!.subDoc('config', 'season', d => set({ season: d && d.id && d.end ? { id: d.id, name: d.name || d.id, title: d.title || '', end: +d.end } : SEASON0 })))
-  offs.push(B!.subWhere('notifs', 'to', m.id, r => set({ notifs: r.filter((n: any) => n.kind === 't3').sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40) })))
+  // 알림: 나에게 온 것 + 크루 모두에게(*) — THRE3RIC(t3) · DKO(match · mention · event · order …) 모두
+  { let mine: any[] = [], all: any[] = []; const put = () => set({ notifs: [...mine, ...all].sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 60) })
+    offs.push(B!.subWhere('notifs', 'to', m.id, r => { mine = r; put() }))
+    offs.push(B!.subWhere('notifs', 'to', '*', r => { all = r.filter((n: any) => Date.now() - (n.createdAt || 0) < 14 * 86400000); put() })) }
 }
 export async function login(id: string, pw: string) { const m = await B!.login(id, pw); start(m) }
 export async function signup(f: { nick: string; pw: string; pos: string; tier: string; div: number }) { const m = await B!.signup(f); start(m) }
@@ -521,6 +528,40 @@ export const dko = {
   async withdraw(id: string) {
     const d = finMe(S.me).dep.find(x => x.id === id); if (!d) return; const due = d.at + d.d * 86400000, got = Date.now() >= due ? Math.floor(d.amt * (1 + d.r)) : d.amt
     if (await meMut((cur: any) => { const f = finMe(cur); return { coins: (cur.coins || 0) + got, fin: { ...(cur.fin || {}), dep: f.dep.filter(x => x.id !== id) } } })) toast(Date.now() >= due ? '만기! 이자까지 ' + got.toLocaleString() + ' D-ot을 받았어요' : '중도 해지 · 원금 ' + got.toLocaleString() + ' D-ot을 돌려받았어요', 'ok')
+  },
+  /* ── 광고 (adreq): D-ot을 내고 신청 → 운영진 승인 → 기간 동안 커뮤니티 피드에 ── */
+  async requestAd(ad: any) {
+    const P = S.adsprog; if (!P.on) { toast('지금은 광고 신청을 받지 않아요.', 'err'); return false }
+    if (!await meMut((cur: any) => (cur.coins || 0) < P.price ? null : { coins: (cur.coins || 0) - P.price })) { toast('D-ot이 모자라요.', 'err'); return false }
+    try { await B!.add('adreq', { uid: S.uid, nick: (S.me as any).nick, ad, price: P.price, days: P.days, status: 'pending', createdAt: Date.now() }); toast('광고 승인 요청을 보냈어요. 승인되면 알려 드려요.', 'ok'); return true } catch { await meMut((cur: any) => ({ coins: (cur.coins || 0) + P.price })); toast('신청하지 못했어요.', 'err'); return false }
+  },
+  async cancelAd(r: any) { if (r.uid !== S.uid || r.status !== 'pending') return; try { await B!.update('adreq', r.id, { status: 'cancel', doneAt: Date.now() }); await meMut((cur: any) => ({ coins: (cur.coins || 0) + (r.price || 0) })); toast('신청을 취소하고 D-ot을 돌려받았어요', 'ok') } catch { toast('취소하지 못했어요.', 'err') } },
+  async judgeAd(r: any, yes: boolean) {
+    if (!S.isAdmin) return; const s0 = Date.now()
+    try { if (yes) await B!.update('adreq', r.id, { status: 'live', start: s0, end: s0 + (r.days || 7) * 86400000, by: (S.me as any).nick })
+      else { await B!.update('adreq', r.id, { status: 'rejected', doneAt: s0 }); const t: any = S.members[r.uid]; if (t) await B!.update('members', r.uid, { coins: (t.coins || 0) + (r.price || 0) }) }
+      notifyD(r.uid, 'order', yes ? '📣 광고가 승인됐어요!' : '광고가 거절됐어요 · D-ot은 돌려 드렸어요', (r.ad && r.ad.t) || ''); toast('처리했어요', 'ok') } catch { toast('처리하지 못했어요.', 'err') }
+  },
+  /* ── 음악: 내 노래 3곡까지 (회원 songs 칸 · 파일은 Storage music/) ── */
+  async addSong(f: File) {
+    const cur: any = S.me || {}; const L = Array.isArray(cur.songs) ? cur.songs : []
+    if (L.length >= 3) { toast('노래는 3곡까지 올릴 수 있어요.', 'err'); return false }
+    if (f.type && !/^audio\//.test(f.type)) { toast('음악 파일(MP3 · M4A)만 올릴 수 있어요.', 'err'); return false }
+    const mb = f.size / 1048576; if (mb > 12) { toast('노래는 12MB까지예요.', 'err'); return false }
+    if (!B!.upload) { toast('예시 모드에서는 올릴 수 없어요.', 'err'); return false }
+    const d = await new Promise<number>(res => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => res(a.duration || 0); a.onerror = () => res(-1); a.src = URL.createObjectURL(f) })
+    if (d < 0) { toast('재생할 수 없는 파일이에요.', 'err'); return false }
+    const id = 's' + Date.now().toString(36)
+    try { const u = await B!.upload('music/' + S.uid + '/' + id + '.' + ((f.name || '').split('.').pop() || 'mp3').slice(0, 5), f)
+      const t = String(f.name || '내 노래').replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim().slice(0, 40) || '내 노래'
+      await meMut((c0: any) => ({ songs: [...(Array.isArray(c0.songs) ? c0.songs : []), { id, t, u, d: Math.round(d), at: Date.now(), mb: +mb.toFixed(1) }] })); toast('"' + t + '"을(를) 올렸어요', 'ok'); return true } catch { toast('노래를 올리지 못했어요.', 'err'); return false }
+  },
+  async delSong(id: string) { await meMut((c0: any) => ({ songs: (Array.isArray(c0.songs) ? c0.songs : []).filter((x: any) => x.id !== id) })) },
+  /* ── 미니게임 기록 (회원 aim · stairs 칸) ── */
+  async finishGame(k: 'aim' | 'stairs', score: number) {
+    const day = new Date().toDateString(); let first = false, best = false
+    await meMut((m: any) => { const a = m[k] || {}; first = a.day !== day; best = score > (a.best || 0); const p: any = { [k]: { best: Math.max(a.best || 0, score), day, plays: (a.plays || 0) + 1, last: score } }; if (first) p.bp = (m.bp || 0) + 15; if (best && score > 0) p.coins = (m.coins || 0) + 10; return p })
+    if (first || best) toast((best && score > 0 ? '최고 기록 갱신! ' : '오늘의 첫 판 ') + [first ? '+15 BP' : '', best && score > 0 ? '+10 D-ot' : ''].filter(Boolean).join(' · '), 'gold')
   },
   /* ── 상점 ── */
   async claim(t: number, lane: 'f' | 'p') {

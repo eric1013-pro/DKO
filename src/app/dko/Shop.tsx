@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { dko, useStore } from '@/lib/store'
 import { tcOf } from '@/lib/core'
 import { BP_PER_TIER, DIA_PACKS, DOT_X, DROP_KINDS, DROP_R, DROP_TAPS, MEGA_PRICE, PASS_PRICE, PASS_TIERS, PASS_TRACK, bpOf, dropCnt, dropTotal, passOf, rwIc, rwText, tierOf, type Rw } from '@/lib/shop'
-import { Btn, Coin, Dot, IBtn, SlideConfirm, cx, vib } from '../kit'
+import { Avatar, Btn, Coin, Dot, IBtn, Seg, SlideConfirm, cx, vib } from '../kit'
+import { PX_HEROES, avatarOf, heroAv, pfpSrc } from '@/lib/pixel'
 import { Ic } from '../icons'
 import { rectOf, useNav, usePageBack } from '../nav'
 import { BankCard } from '../shared/Wallet'
@@ -70,7 +71,7 @@ export default function Shop() {
           </Item>
           <Item ic="gem" c="#5BA8FF" t="D-iamond" s="충전 · D-ot으로 바꾸기" onClick={() => nav.push({ k: 'dia' })}><Ic n="chevR" s={17} className="text-tx3" /></Item>
           <Item ic="sparkle" c="#A98BFF" t="TRICK REWARD" s="포인트로 기프티콘 교환" onClick={() => nav.push({ k: 'reward' })}><Ic n="chevR" s={17} className="text-tx3" /></Item>
-          <Item ic="smile" c="#5BC0DE" t="이모티콘 · 캐릭터 꾸미기" s="예전 DKO에서 산 것은 그대로 있어요" onClick={() => nav.push({ k: 'soon', t: '이모티콘 · 캐릭터 꾸미기', ic: 'smile', d: '픽셀 캐릭터 · 스킨 · 이모티콘 가게를 새로 꾸미는 중이에요' })}><Ic n="chevR" s={17} className="text-tx3" /></Item>
+          <Item ic="user" c="#5BC0DE" t="캐릭터 · 프로필 꾸미기" s="픽셀 캐릭터 데려오기 · 프로필 사진" onClick={() => nav.push({ k: 'closet' })}><Ic n="chevR" s={17} className="text-tx3" /></Item>
         </div>
       </section>
       {drop && <DropOpen kind={drop} onClose={again => { const k = drop; setDrop(null); if (again) setTimeout(() => setDrop(k), 250) }} />}
@@ -225,5 +226,43 @@ export function DiaGem({ size = 16 }: { size?: number }) {
       <path d="M6.5 3.5h11l4 5.5L12 21 2.5 9z" fill="url(#dia-g)" />
       <path d="M2.5 9h19M8.5 3.5 7 9l5 12 5-12-1.5-5.5" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1" strokeLinejoin="round" />
     </svg>
+  )
+}
+
+/** 꾸미기: 픽셀 캐릭터 (예전 DKO와 같은 캐릭터 · 값) */
+export function ClosetPage() {
+  const me: any = useStore(s => s.me)
+  const sc = useRef<HTMLDivElement>(null)
+  const [v, setV] = useState(0)
+  const own = (id: string) => id === 'robot' || !!(me && me.owned && me.owned['hero:' + id]) || (me && me.auth === 'admin')
+  const cur = String((me && me.pfp) || 'letter')
+  const Opt = ({ val, label, src }: { val: string; label: string; src?: string | null }) => (
+    <button type="button" onClick={() => dko.setPfp(val)} className={cx('press flex flex-col items-center gap-1.5 rounded-[16px] p-2.5 ring-1', cur === val ? 'bg-accsoft ring-2 ring-acc' : 'bg-fill ring-line')}>
+      <span className="grid size-14 place-items-center overflow-hidden rounded-[16px] bg-[linear-gradient(160deg,#3A506B,#1C2541)] text-[20px] font-black text-white">{src ? <img src={src} alt="" className="av-px size-full" /> : (me && me.nick || '?').slice(0, 1)}</span>
+      <small className="text-[11.5px] font-bold text-tx">{label}</small>
+    </button>)
+  const src = (a: any) => { try { return pfpSrc(a) } catch { return null } }
+  return (
+    <div ref={sc} className="pg dko-page h-full overflow-y-auto">
+      <PageHead scroller={sc} title="꾸미기" />
+      <div className="px-5 pt-[calc(var(--sat)+66px)]">
+        <div className="closet-hero relative grid place-items-center overflow-hidden rounded-hero py-7"><span aria-hidden className="ph-glow" />
+          <span className="relative"><Avatar m={me} size={112} /></span>
+          <b className="relative mt-3 text-[18px] font-black text-white">{me && me.nick}</b>
+          <small className="relative text-[12.5px] text-white/70">프로필 사진을 고르면 채팅 · 커뮤니티 어디서나 보여요</small>
+        </div>
+        <h2 className="mb-3 mt-7 text-[18px] font-extrabold text-tx">프로필 사진</h2>
+        <div className="grid grid-cols-4 gap-2"><Opt val="letter" label="글자" /><Opt val="avatar" label="내 캐릭터" src={src(avatarOf(me || {}))} /></div>
+        <div className="mb-3 mt-7 flex items-end justify-between"><h2 className="text-[18px] font-extrabold text-tx">픽셀 캐릭터</h2><Seg size="sm" value={String(v)} onChange={(x: string) => setV(+x)} options={['시그니처', '섀도우', '골드'].map((l, i) => ({ value: String(i), label: l }))} /></div>
+        <div className="grid grid-cols-3 gap-2">{(PX_HEROES as any[]).filter(h => !h.hidden).map(h => { const o = own(h.id), val = 'hero:' + h.id + ':' + v, canV = v === 0 || (me && me.owned && me.owned['var:' + h.id + ':' + v]) || (me && me.auth === 'admin'); return (
+          <div key={h.id} className={cx('card flex flex-col items-center rounded-[16px] p-2.5', cur === val && 'ring-2 ring-acc')}>
+            <span className="grid size-16 place-items-center overflow-hidden rounded-[16px] bg-[linear-gradient(160deg,#3A506B,#1C2541)]">{src(heroAv(h.id, v)) && <img src={src(heroAv(h.id, v))!} alt="" className="av-px size-full" />}</span>
+            <b className="mt-1.5 text-[13px] font-extrabold text-tx">{h.n}</b><small className="truncate text-[10.5px] text-tx3">{h.t}</small>
+            {o ? <button type="button" disabled={!canV} onClick={() => dko.setPfp(val)} className={cx('press mt-2 h-8 w-full rounded-[10px] text-[12px] font-black', cur === val ? 'bg-acc text-white' : 'bg-fill text-tx2', !canV && 'opacity-40')}>{cur === val ? '사용 중' : canV ? '쓰기' : '에디션 없음'}</button>
+              : <button type="button" onClick={() => dko.buyHero(h)} className="press mt-2 flex h-8 w-full items-center justify-center gap-1 rounded-[10px] bg-accsoft text-[12px] font-black text-acctx"><Dot size={12} />{h.price}</button>}
+          </div>) })}</div>
+      </div>
+      <div className="h-[calc(var(--sab)+120px)]" />
+    </div>
   )
 }

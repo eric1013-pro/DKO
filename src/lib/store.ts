@@ -563,6 +563,12 @@ export const dko = {
     await meMut((m: any) => { const a = m[k] || {}; first = a.day !== day; best = score > (a.best || 0); const p: any = { [k]: { best: Math.max(a.best || 0, score), day, plays: (a.plays || 0) + 1, last: score } }; if (first) p.bp = (m.bp || 0) + 15; if (best && score > 0) p.coins = (m.coins || 0) + 10; return p })
     if (first || best) toast((best && score > 0 ? '최고 기록 갱신! ' : '오늘의 첫 판 ') + [first ? '+15 BP' : '', best && score > 0 ? '+10 D-ot' : ''].filter(Boolean).join(' · '), 'gold')
   },
+  /* ── 꾸미기: 픽셀 캐릭터 사기 · 프로필 사진 고르기 (예전 DKO와 같은 owned['hero:…'] · pfp 칸) ── */
+  async buyHero(h: { id: string; n: string; price: number }) {
+    const ok = await meMut((cur: any) => (cur.owned || {})['hero:' + h.id] || (cur.coins || 0) < h.price ? null : { coins: (cur.coins || 0) - h.price, owned: { ...(cur.owned || {}), ['hero:' + h.id]: true } })
+    if (ok) { vib([10, 40, 16]); toast(h.n + '을(를) 데려왔어요!', 'gold') } else toast('D-ot이 모자라요.', 'err'); return ok
+  },
+  async setPfp(v: string) { await meMut(() => ({ pfp: v } as any)); vib(8); toast('프로필 사진을 바꿨어요', 'ok') },
   /* ── 상점 ── */
   async claim(t: number, lane: 'f' | 'p') {
     const SS = S.season; let got: Rw | null = null

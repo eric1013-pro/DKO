@@ -26,7 +26,7 @@ export type Page =
   | { k: 'write'; ch?: string; shr?: any }
   | { k: 'room'; id: string }
   | { k: 'soon'; t: string; ic?: string; d?: string }
-  | { k: 'pass' } | { k: 'dia' }
+  | { k: 'pass' } | { k: 'dia' } | { k: 'closet' }
   | { k: 'duel' } | { k: 'es' }
   | { k: 'fin' }
   | { k: 'blog'; id?: string } | { k: 'ads' } | { k: 'music' } | { k: 'game'; g: 'stairs' | 'aim' | 'roulette' }

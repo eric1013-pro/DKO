@@ -2,15 +2,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() { return request.auth != null; }
-    // 관리자 전용 계정 superthre3ric — 앱이 만드는 로그인용 이메일
-    function isAdmin() {
-      return signedIn() && request.auth.token.email == 'uon2xazlsoruhezjtojuwg@dko-crew.app';
-    }
-    function mine() { return signedIn() && request.resource.data.uid == request.auth.uid; }
-    function owner() { return signedIn() && resource.data.uid == request.auth.uid; }
-
     match /artifacts/{appId}/public/data {
+      function selfPath() { return /databases/$(database)/documents/artifacts/$(appId)/public/data/members/$(request.auth.uid); }
+      function active(m) {
+        return m.get('banned',false) != true || (m.get('banUntil',null) is int && m.banUntil > 0 && m.banUntil <= request.time.toMillis());
+      }
+      function signedIn() { return request.auth != null && (!exists(selfPath()) || active(meDoc())); }
+      function isAdmin() { return signedIn() && request.auth.token.get('email','') == 'uon2xazlsoruhezjtojuwg@dko-crew.app'; }
+      function mine() { return signedIn() && request.resource.data.uid == request.auth.uid; }
+      function owner() { return signedIn() && resource.data.uid == request.auth.uid; }
 
       function meDoc() { return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/members/$(request.auth.uid)).data; }
       function verified() { return meDoc().get('verified', false) == true; }
@@ -28,16 +28,42 @@ service cloud.firestore {
       }
 
       // 회원 — 본인은 자기 문서만, 권한·인증·제재 필드는 운영진만
+      function receipt(id) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/memtx/$(id); }
+      function validPurchase(before, after, id, tx) {
+        let c = get(chDoc(tx.ch)).data;
+        let start = before.get('chMem',{}).get(tx.ch,0);
+        let end = after.chMem[tx.ch];
+        let now = request.time.toMillis();
+        return tx.kind == 'coin' && tx.buyer == request.auth.uid && tx.owner == c.owner && tx.owner != request.auth.uid
+          && c.mem.on == true && !c.get('deleted',false) && tx.amt == c.mem.price && tx.amt is int && tx.amt >= 50 && tx.amt <= 5000
+          && tx.op == int((tx.amt * 3 + 5) / 10) && tx.own == tx.amt-tx.op && tx.claimed == false
+          && after.coins == before.coins-tx.amt && after.coins >= 0
+          && after.chMem.diff(before.get('chMem',{})).affectedKeys().hasOnly([tx.ch])
+          && end is int && (start > now ? end == start+2592000000 : end >= now+2591940000 && end <= now+2592060000)
+          && after.lastMemTx == id && !exists(receipt(id));
+      }
+      function paidChange(a,b) {
+        return !b.diff(a).affectedKeys().hasAny(['chMem','lastMemTx'])
+          || validPurchase(a,b,b.lastMemTx,getAfter(receipt(b.lastMemTx)).data);
+      }
       match /members/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
         allow read: if signedIn();
-        allow create: if signedIn() && request.auth.uid == uid && (request.resource.data.auth == 'member' || staff());
+        allow create: if signedIn() && request.auth.uid == uid && ((request.resource.data.auth == 'member' && !request.resource.data.keys().hasAny(['chMem','lastMemTx','verified','banned','sanctions'])) || staff());
         allow update: if staff() || (signedIn() && request.auth.uid == uid &&
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['auth', 'verified', 'banned', 'banUntil', 'banWhy', 'banBy', 'banAt', 'crewRank', 'sanctions', 'uid', 'ttlG']));
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['auth', 'verified', 'banned', 'banUntil', 'banWhy', 'banBy', 'banAt', 'crewRank', 'sanctions', 'uid', 'ttlG','unbanBy','unbanAt']) && paidChange(resource.data,request.resource.data));
         allow delete: if staff();
       }
 
       // 채팅 · 광장 · 파티 · 리플레이 · 방 — 반응/투표/참여 때문에 수정은 로그인한 크루원 모두
-      match /messages/{id} { allow read: if signedIn(); allow create: if mine(); allow update: if signedIn(); allow delete: if owner() || staff(); }
+      match /messages/{id} {
+        allow read: if signedIn();
+        allow create: if mine();
+        allow update: if staff() || (signedIn() && !resource.data.get('deleted',false)
+          && request.resource.data.uid == resource.data.uid
+          && (owner() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reacts','poll','read','seen','pinned'])));
+        allow delete: if owner() || staff();
+      }
       match /posts/{id}    { allow read: if signedIn(); allow create: if mine(); allow update: if signedIn(); allow delete: if owner() || staff(); }
       match /parties/{id}  { allow read: if signedIn(); allow create: if mine(); allow update: if signedIn(); allow delete: if owner() || staff(); }
       match /replays/{id}  { allow read: if signedIn(); allow create: if mine(); allow update: if signedIn(); allow delete: if owner() || staff(); }
@@ -90,17 +116,43 @@ service cloud.firestore {
         allow delete: if staff(); }
       function chDoc(ch) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/channels/$(ch); }
       function chMod(ch) { return exists(chDoc(ch)) && (get(chDoc(ch)).data.get('owner', '') == request.auth.uid || request.auth.uid in get(chDoc(ch)).data.get('mods', [])); }
-      match /cposts/{id} { allow read: if signedIn(); allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-        allow update: if staff() || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == resource.data.uid)
-          // 버프 · 너프(votes) · 답글 수(nc) · 리포스트(rps) · 조회수(views)는 크루 누구나
-          || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes','nc','rps','views','poll','sh','qn','shu','cmu']))
-          || (signedIn() && chMod(resource.data.ch) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned','deleted']));
-        allow delete: if staff(); }
-      match /ccomments/{id} { allow read: if signedIn(); allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-        allow update: if staff() || (signedIn() && resource.data.uid == request.auth.uid)
-          || (signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes']))
-          || (signedIn() && chMod(resource.data.ch) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted']));
-        allow delete: if staff(); }
+      function postPath(id) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/cposts/$(id); }
+      function accessible(p) {
+        return !p.get('deleted',false) && (
+          !(p.get('vis','all') in ['mem','subs']) || staff() || chMod(p.ch)
+          || (p.vis == 'mem' && meDoc().get('chMem',{}).get(p.ch,0) > request.time.toMillis())
+          || (p.vis == 'subs' && meDoc().get('subs',{}).get(p.ch,null) != null));
+      }
+      function privateWrite(p) {
+        return p.get('protected',false) && p.vis in ['mem','subs'] && p.uid == request.auth.uid && (staff() || chMod(p.ch));
+      }
+      match /privatePosts/{id} {
+        allow get: if signedIn() && accessible(get(postPath(id)).data);
+        allow create: if signedIn() && !exists(postPath(id)) && privateWrite(getAfter(postPath(id)).data)
+          && request.resource.data.keys().hasOnly(['title','body','imgs','shr','flair']);
+        allow delete: if staff();
+      }
+      match /cposts/{id} {
+        allow read: if signedIn();
+        allow create: if mine() && (!(request.resource.data.get('vis','all') in ['mem','subs']) ||
+          (privateWrite(request.resource.data) && !request.resource.data.keys().hasAny(['body','img','imgs','shr'])));
+        allow update: if staff() || (signedIn() && !resource.data.get('deleted',false)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid','ch','vis','protected'])
+          && ((owner() && !resource.data.get('protected',false))
+            || (accessible(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes','nc','rps','views','poll','sh','qn','shu','cmu']))
+            || ((owner() || chMod(resource.data.ch)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned','deleted']))));
+        allow delete: if staff();
+      }
+      match /ccomments/{id} {
+        allow read: if signedIn() && (staff() || accessible(get(postPath(resource.data.post)).data));
+        allow create: if mine() && accessible(get(postPath(request.resource.data.post)).data);
+        allow update: if staff() || (signedIn() && !resource.data.get('deleted',false)
+          && accessible(get(postPath(resource.data.post)).data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid','post','ch'])
+          && (owner() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+            || (chMod(resource.data.ch) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted']))));
+        allow delete: if staff();
+      }
       // e스포츠 응원 수 — 숫자만 올릴 수 있어요
       match /cheers/{team} { allow read: if signedIn(); allow create, update: if signedIn() && request.resource.data.keys().hasOnly(['id','n']); }
       // e스포츠 경기 일정 · 결과 — 운영진만 등록
@@ -121,10 +173,14 @@ service cloud.firestore {
         allow update: if staff() || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancel');
         allow delete: if staff(); }
       // v27.6 채널 멤버십 수익 기록 — 산 사람이 남기고, 채널 주인이 정산(claimed)
-      match /memtx/{id} { allow read: if signedIn();
-        allow create: if signedIn() && (request.resource.data.buyer == request.auth.uid || staff());
-        allow update: if staff() || (signedIn() && resource.data.owner == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed','claimedAt']));
-        allow delete: if staff(); }
+      match /memtx/{id} {
+        allow read: if staff() || (signedIn() && resource.data.owner == request.auth.uid);
+        allow create: if staff() || (signedIn() && validPurchase(meDoc(),getAfter(selfPath()).data,id,request.resource.data));
+        allow update: if staff() || (signedIn() && resource.data.owner == request.auth.uid
+          && resource.data.kind == 'coin' && !resource.data.get('claimed',false) && request.resource.data.claimed == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed','claimedAt']));
+        allow delete: if staff();
+      }
       // 구매 요청 — 본인 것만 보고, 승인은 운영진
       match /orders/{id} {
         allow read: if staff() || owner();
@@ -149,8 +205,22 @@ service cloud.firestore {
       }
 
       // 신고 · 삭제된 채팅 — 접수는 누구나, 열람은 운영진
-      match /reports/{id} { allow create: if signedIn(); allow read, update, delete: if staff(); }
-      match /trash/{id}   { allow create: if signedIn(); allow read, update, delete: if staff(); }
+      match /reports/{id} {
+        allow create: if signedIn() && request.resource.data.by == request.auth.uid
+          && request.resource.data.targetUid != request.auth.uid && request.resource.data.status == 'open'
+          && request.resource.data.kind in ['msg','cc','cpost','member']
+          && request.resource.data.reason is string && request.resource.data.text is string
+          && request.resource.data.text.size() <= 120 && request.resource.data.detail is string && request.resource.data.detail.size() <= 500;
+        allow read, update, delete: if staff();
+      }
+      match /trash/{id} {
+        function original(id) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/messages/$(id); }
+        allow create: if staff() || (mine() && request.resource.data.by == request.auth.uid && request.resource.data.byAdmin == false
+          && get(original(request.resource.data.msgId)).data.uid == request.auth.uid
+          && !get(original(request.resource.data.msgId)).data.get('deleted',false)
+          && getAfter(original(request.resource.data.msgId)).data.deleted == true);
+        allow read, update, delete: if staff();
+      }
     }
   }
 }

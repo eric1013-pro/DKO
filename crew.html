@@ -23345,6 +23345,7 @@ const launch=useRef(false)
    document.documentElement.dataset.entry=k
    store.ready()
  },[ready])
+ c.openDrop=kind=>store.showDrop(kind||'normal')
  c.orderChMem=(ch,cfg,dep)=>store.purchase(ch,dep)
  c.joinChMem=ch=>store.purchase(ch)
  c.claimMemEarn=ch=>store.claim(ch)
